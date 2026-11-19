@@ -13,19 +13,28 @@
 | **首次提交** | `85c138b` — feat(v2): 加入 FreeRTOS 任务化与 Bootloader/OTA，整理为可交付资料包 |
 | **已跟踪文件** | 438 个 |
 | **.git 体积** | 5.5 MB |
-| **远端（remote）** | ⚠️ **尚未配置** |
-| **是否已推送** | ❌ **未推送**（原因见第三节） |
+| **远端（remote）** | `git@gitee.com:zhouyucheng/warehouse-system.git` ✅ 已配置 |
+| **是否已推送** | ⏳ **待推送**（需先在 Gitee 建空仓库，见第四节） |
 
 ### 远程仓库地址
 
 ```text
-（待填）
-
-Gitee :  https://gitee.com/<你的用户名>/<仓库名>.git
-GitHub:  https://github.com/<你的用户名>/<仓库名>.git
+Gitee SSH  :  git@gitee.com:zhouyucheng/warehouse-system.git
+Gitee HTTPS:  https://gitee.com/zhouyucheng/warehouse-system.git
+网页访问    :  https://gitee.com/zhouyucheng/warehouse-system
 ```
 
-**填好之后，这个仓库就能用下面第三节的命令推送。**
+**账号信息（已实测确认）**
+
+| 项 | 值 |
+|---|---|
+| Gitee 个性地址（SSH 用这个） | **`zhouyucheng`** |
+| 显示名 | `@zhouyu-city` |
+| SSH 认证结果 | `Hi zhouyucheng(@zhouyu-city)! You've successfully authenticated` ✅ |
+| 私钥 | `C:\Users\we\.ssh\id_ed25519`（**有 passphrase**，每次 push 要输一次） |
+| 公钥指纹 | `SHA256:c38kMFt/qUJ6OeT99DBR2l3x1rlG5vjyoBWF1hWTwEo` |
+
+> `origin` 已经在本地配好了，**只需在 Gitee 上建好空仓库，然后 `git push -u origin main`。**
 
 ---
 
@@ -51,7 +60,7 @@ git config core.autocrlf false    # 不自动改行尾（源码含 GBK+CRLF 与 
 
 ---
 
-## 三、⚠️ 为什么还没推送
+## 三、推送前卡在哪（已解决）
 
 三个原因，按重要性排：
 
@@ -76,43 +85,88 @@ git config core.autocrlf false    # 不自动改行尾（源码含 GBK+CRLF 与 
 
 ---
 
-## 四、怎么推送（两条路，选一条）
+## 四、推送步骤（只差两步）
 
-### 路线 A：Gitee 码云（推荐 —— 你已有 Gitee SSH Key）
+### 第 1 步：在 Gitee 上建一个**空**仓库
+
+```text
+① 打开 https://gitee.com/projects/new
+   或：gitee.com → 右上角 "+" → 新建仓库
+
+② 填写：
+   仓库名称   warehouse-system          ← 必须是这个（要和本地 origin 对上）
+   仓库路径   warehouse-system
+   开源/私有  都可以（含项目书和硬件资料，建议先私有）
+
+③ ⚠️ 三个勾选项【全部不要勾】：
+   □ 使用 Readme 文件初始化这个仓库
+   □ 使用 .gitignore 文件初始化这个仓库
+   □ 使用开源许可证初始化这个仓库
+
+   ★ 勾了会在远端先产生一个提交，和本地历史冲突，push 会被拒绝。
+     真勾了也能救：git push -u origin main --force
+
+④ 点「创建」
+```
+
+### 第 2 步：推送
 
 ```bash
-# ① 在 https://gitee.com 新建一个空仓库（不要勾初始化 README）
-#    记下地址，形如 git@gitee.com:用户名/仓库名.git
-
-# ② 配置远端并推送
 cd "C:\Users\we\Desktop\云边数智仓储系统_warehouse-system"
-git remote add origin git@gitee.com:<你的用户名>/<仓库名>.git
 git push -u origin main
 ```
 
-### 路线 B：GitHub
+会问私钥的 passphrase（就是刚才 `ssh -T` 输的那个），输完回车。
+
+**成功的样子**：
+
+```text
+Enumerating objects: 449, done.
+Counting objects: 100% (449/449), done.
+...
+To gitee.com:zhouyucheng/warehouse-system.git
+ * [new branch]      main -> main
+branch 'main' set up to track 'origin/main'.
+```
+
+### 推完自检
 
 ```bash
-# ① 在 https://github.com 新建空仓库
-# ② 先把本机公钥加到 GitHub → Settings → SSH and GPG keys
-#    （公钥内容：C:\Users\we\.ssh\id_ed25519.pub）
-# ③ 配置远端并推送
-git remote add origin git@github.com:<你的用户名>/<仓库名>.git
-git push -u origin main
+git remote -v        # origin  git@gitee.com:zhouyucheng/warehouse-system.git
+git log --oneline    # 应有 3 条提交
+git status           # Your branch is up to date with 'origin/main'
 ```
 
-> 如果 SSH 一直不通，也可以用 HTTPS + Personal Access Token：
-> ```bash
-> git remote add origin https://<用户名>:<TOKEN>@github.com/<用户名>/<仓库名>.git
-> ```
-> ⚠️ token 会明文写进 `.git/config`，别提交、别外传。
+然后浏览器打开 https://gitee.com/zhouyucheng/warehouse-system 应能看到全部文件。
 
-### 平时怎么更新
+### 平时更新
 
 ```bash
 git add -A
 git commit -m "改了什么的简述"
 git push
+```
+
+---
+
+## 四之二、那个 404 是怎么来的（记一笔）
+
+```text
+第一次执行的是：
+  git remote add origin git@gitee.com:xxxxxxx/warehouse-system.git
+                                          ↑ 占位符没替换
+
+于是 push 报：
+  Auth error: 404 not found!
+  fatal: Could not read from remote repository.
+
+★ Gitee 上 404 有两种含义，报的是同一个错：
+   ① 账号/仓库路径拼错了
+   ② 仓库确实还没建
+  所以要先确认"路径对"，再确认"仓库建了"。
+
+已修正为：
+  git@gitee.com:zhouyucheng/warehouse-system.git
 ```
 
 ---
@@ -161,6 +215,7 @@ Python     __pycache__/  *.pyc
 
 ## 七、待办
 
-- [ ] **填入远程仓库地址**（上面对应位置）
-- [ ] 建立远端仓库并 `git push -u origin main`
-- [ ] 推送后把仓库链接贴回来，我更新到本文件第一节
+- [x] **填入远程仓库地址** → `git@gitee.com:zhouyucheng/warehouse-system.git`
+- [x] 本地 `origin` 已配置
+- [ ] **在 Gitee 建空仓库 `warehouse-system`**（第四节第 1 步）
+- [ ] `git push -u origin main`（第四节第 2 步）
