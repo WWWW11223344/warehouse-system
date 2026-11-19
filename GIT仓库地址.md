@@ -2,6 +2,12 @@
 
 > **这个文件专门放 Git 相关信息**，不写别的。
 
+```text
+https://gitee.com/zhouyu-city/warehouse-system
+```
+
+**✅ 已推送成功（2026-11）** —— 首推 458 个对象 / 4.91 MiB，分支 `main` 已跟踪 `origin/main`。
+
 ---
 
 ## 一、当前状态
@@ -14,7 +20,9 @@
 | **已跟踪文件** | 438 个 |
 | **.git 体积** | 5.5 MB |
 | **远端（remote）** | `git@gitee.com:zhouyu-city/warehouse-system.git` ✅ 已配置 |
-| **是否已推送** | ⏳ **待推送**（仓库已建好，只差 `git push`） |
+| **是否已推送** | ✅ **已推送**（`main` 与 `origin/main` 同步于 `88eb7f8`） |
+| **最新提交** | `88eb7f8` docs: 修正 Gitee 个性地址为 zhouyu-city … |
+| **提交总数** | 4 条 |
 
 ### 远程仓库地址
 
@@ -206,6 +214,44 @@ git@gitee.com:zhouyu-city/warehouse-system.git
 
 ---
 
+## 四之三、推送记录（首次成功）
+
+```text
+C:\Users\we\Desktop\云边数智仓储系统_warehouse-system>git push -u origin main
+Enter passphrase for key '/c/Users/we/.ssh/id_ed25519':
+Enumerating objects: 458, done.
+Counting objects: 100% (458/458), done.
+Delta compression using up to 20 threads
+Compressing objects: 100% (452/452), done.
+Writing objects: 100% (458/458), 4.91 MiB | 5.97 MiB/s, done.
+Total 458 (delta 48), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (48/48), done.
+remote: Powered by GITEE.COM [1.1.23]
+To gitee.com:zhouyu-city/warehouse-system.git
+ * [new branch]      main -> main
+branch 'main' set up to track 'origin/main'.
+```
+
+| 项 | 值 |
+|---|---|
+| 首次推送时间 | 2026-11 |
+| 推送对象 | 458 个（含 tree/blob） |
+| 传输体积 | 4.91 MiB |
+| 推上去的提交 | 4 条（`85c138b` → `88eb7f8`） |
+| 跟踪文件 | 439 个 |
+
+### 小提示：在 cmd 里打开网址
+
+```text
+❌ 直接敲  https://gitee.com/zhouyu-city/warehouse-system
+   → 报 "'https:' 不是内部或外部命令"
+
+✅ 用 start
+   start https://gitee.com/zhouyu-city/warehouse-system
+```
+
+---
+
 ## 五、这个仓库里有什么
 
 ```text
@@ -252,5 +298,5 @@ Python     __pycache__/  *.pyc
 
 - [x] **填入远程仓库地址** → `git@gitee.com:zhouyu-city/warehouse-system.git`
 - [x] 本地 `origin` 已配置
-- [x] 在 Gitee 建空仓库 `warehouse-system`（已建，个性地址 `zhouyu-city`）
-- [ ] `git push -u origin main`（第四节第 2 步）
+- [x] 在 Gitee 建空仓库 `warehouse-system`（个性地址 `zhouyu-city`）
+- [x] `git push -u origin main` → **458 对象 / 4.91 MiB，成功**
