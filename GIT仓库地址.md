@@ -13,23 +13,24 @@
 | **首次提交** | `85c138b` — feat(v2): 加入 FreeRTOS 任务化与 Bootloader/OTA，整理为可交付资料包 |
 | **已跟踪文件** | 438 个 |
 | **.git 体积** | 5.5 MB |
-| **远端（remote）** | `git@gitee.com:zhouyucheng/warehouse-system.git` ✅ 已配置 |
-| **是否已推送** | ⏳ **待推送**（需先在 Gitee 建空仓库，见第四节） |
+| **远端（remote）** | `git@gitee.com:zhouyu-city/warehouse-system.git` ✅ 已配置 |
+| **是否已推送** | ⏳ **待推送**（仓库已建好，只差 `git push`） |
 
 ### 远程仓库地址
 
 ```text
-Gitee SSH  :  git@gitee.com:zhouyucheng/warehouse-system.git
-Gitee HTTPS:  https://gitee.com/zhouyucheng/warehouse-system.git
-网页访问    :  https://gitee.com/zhouyucheng/warehouse-system
+Gitee SSH  :  git@gitee.com:zhouyu-city/warehouse-system.git
+Gitee HTTPS:  https://gitee.com/zhouyu-city/warehouse-system.git
+网页访问    :  https://gitee.com/zhouyu-city/warehouse-system
 ```
 
 **账号信息（已实测确认）**
 
 | 项 | 值 |
 |---|---|
-| Gitee 个性地址（SSH 用这个） | **`zhouyucheng`** |
-| 显示名 | `@zhouyu-city` |
+| Gitee **登录名** | `zhouyucheng` ← **不要用在 URL 里** |
+| Gitee **个性地址**（URL 用这个） | **`zhouyu-city`** ← SSH/HTTPS 都靠它 |
+| 仓库路径 | `warehouse-system` |
 | SSH 认证结果 | `Hi zhouyucheng(@zhouyu-city)! You've successfully authenticated` ✅ |
 | 私钥 | `C:\Users\we\.ssh\id_ed25519`（**有 passphrase**，每次 push 要输一次） |
 | 公钥指纹 | `SHA256:c38kMFt/qUJ6OeT99DBR2l3x1rlG5vjyoBWF1hWTwEo` |
@@ -124,7 +125,7 @@ git push -u origin main
 Enumerating objects: 449, done.
 Counting objects: 100% (449/449), done.
 ...
-To gitee.com:zhouyucheng/warehouse-system.git
+To gitee.com:zhouyu-city/warehouse-system.git
  * [new branch]      main -> main
 branch 'main' set up to track 'origin/main'.
 ```
@@ -132,12 +133,12 @@ branch 'main' set up to track 'origin/main'.
 ### 推完自检
 
 ```bash
-git remote -v        # origin  git@gitee.com:zhouyucheng/warehouse-system.git
+git remote -v        # origin  git@gitee.com:zhouyu-city/warehouse-system.git
 git log --oneline    # 应有 3 条提交
 git status           # Your branch is up to date with 'origin/main'
 ```
 
-然后浏览器打开 https://gitee.com/zhouyucheng/warehouse-system 应能看到全部文件。
+然后浏览器打开 https://gitee.com/zhouyu-city/warehouse-system 应能看到全部文件。
 
 ### 平时更新
 
@@ -149,24 +150,58 @@ git push
 
 ---
 
-## 四之二、那个 404 是怎么来的（记一笔）
+## 四之二、那三次 404 是怎么来的（重要教训）
+
+这部分是真踩过的，记下来避免以后重犯。
+
+### 第一次：占位符没替换
 
 ```text
-第一次执行的是：
-  git remote add origin git@gitee.com:xxxxxxx/warehouse-system.git
-                                          ↑ 占位符没替换
+git remote add origin git@gitee.com:xxxxxxx/warehouse-system.git
+                                        ↑ 占位符原样贴进去了
+```
 
-于是 push 报：
-  Auth error: 404 not found!
-  fatal: Could not read from remote repository.
+### 第二次：拿【登录名】当【个性地址】
 
-★ Gitee 上 404 有两种含义，报的是同一个错：
-   ① 账号/仓库路径拼错了
-   ② 仓库确实还没建
-  所以要先确认"路径对"，再确认"仓库建了"。
+```text
+ssh -T git@gitee.com 的输出：
+  Hi zhouyucheng(@zhouyu-city)! You've successfully authenticated...
 
-已修正为：
-  git@gitee.com:zhouyucheng/warehouse-system.git
+据此推断个性地址是 zhouyucheng → 配成
+  git@gitee.com:zhouyu-city/warehouse-system.git
+→ 仍然 404
+
+★ 错在：那串是【登录名】，而 SSH 地址要的是【个性地址】。
+  两者可以完全不同：
+    登录名   zhouyucheng
+    个性地址 zhouyu-city        ← 这个才是 URL 里的那一段
+
+### 正确做法：不要推断，直接看网页地址栏
+
+  打开仓库页面 → 地址栏 https://gitee.com/zhouyu-city/warehouse-system
+                                    ↑ 这就是个性地址
+  或仓库首页 →「克隆/下载」→ SSH → 复制整行
+```
+
+### 教训
+
+```text
+① Gitee 的 404 有四种含义，报的都是同一个错：
+     账号路径错 / 个性地址错 / 仓库路径错 / 仓库没建
+   → 只能用【网页上的地址】作为唯一可信来源
+
+② SSH 欢迎信息里的用户名 ≠ URL 里的路径名
+   → Hi <登录名>(@<昵称>) 都不是个性地址
+
+③ 最省时间的顺序：
+   ls-remote 报 404 → 立刻去网页复制克隆地址 → set-url → push
+   而不是去猜账号
+```
+
+### 最终正确配置
+
+```text
+git@gitee.com:zhouyu-city/warehouse-system.git
 ```
 
 ---
@@ -215,7 +250,7 @@ Python     __pycache__/  *.pyc
 
 ## 七、待办
 
-- [x] **填入远程仓库地址** → `git@gitee.com:zhouyucheng/warehouse-system.git`
+- [x] **填入远程仓库地址** → `git@gitee.com:zhouyu-city/warehouse-system.git`
 - [x] 本地 `origin` 已配置
-- [ ] **在 Gitee 建空仓库 `warehouse-system`**（第四节第 1 步）
+- [x] 在 Gitee 建空仓库 `warehouse-system`（已建，个性地址 `zhouyu-city`）
 - [ ] `git push -u origin main`（第四节第 2 步）
