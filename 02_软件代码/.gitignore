@@ -1,0 +1,70 @@
+# ---------- 编译产物 ----------
+build/
+firmware/build/
+gateway/build/
+*.o
+*.obj
+*.a
+*.lib
+*.elf
+*.axf
+*.bin
+*.hex
+*.map
+*.lnp
+*.sct
+*.htm
+*.crf
+*.d
+*.dep
+*_uvopt.bak
+*_uvproj.bak
+*.uvguix.*
+
+# ---------- Keil 生成物 ----------
+firmware/apps/*/Listings/
+firmware/apps/*/Objects/
+*.build_log.htm
+JLinkLog.txt
+
+# ---------- 运行时数据 ----------
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# ---------- 由 params.csv 生成（不要手改） ----------
+config/generated/
+firmware/src/config/config_gen.h
+gateway/config/gateway.conf
+
+# ---------- 编辑器 ----------
+.vscode/*
+!.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/c_cpp_properties.json
+!.vscode/flash.jlink
+.idea/
+*.swp
+*~
+
+# ---------- v2 新增：Python / 构建产物 / 编辑器 ----------
+__pycache__/
+*.pyc
+*.pyo
+build-arm/
+gateway/Testing/
+CMakeFiles/
+CMakeCache.txt
+JLinkSettings.ini
+*.uvguix.we
+*.exe
+*.pdb
+*.ilk
+
+# ---------- 生成的固件镜像（体积大，且可重新生成）----------
+*.img
+firmware/build/

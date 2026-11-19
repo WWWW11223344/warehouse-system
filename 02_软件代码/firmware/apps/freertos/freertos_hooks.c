@@ -1,0 +1,60 @@
+/*==============================================================================
+ * freertos_hooks.c
+ *
+ * 所属：firmware/apps/freertos/ · 二阶段
+ * 作用：内核钩子：栈溢出、堆分配失败
+ *
+ * 【前置配置】（已在 FreeRTOSConfig.h 里打开）
+ *     #define configCHECK_FOR_STACK_OVERFLOW   2
+ *     #define configUSE_MALLOC_FAILED_HOOK     1
+ *
+ * 【为什么必须开栈溢出检查】
+ *   栈溢出是 RTOS 头号杀手，症状是"随机死机、别的任务的变量被莫名改写"。
+ *   方法 2 会在创建任务时把栈末尾填魔术字，切换时检查还在不在。
+ *   不开这个检查，几乎无法定位这类问题。
+ *
+ * 【为什么钩子里不要试图恢复】
+ *   栈已经写坏了，继续跑只会把内存搞得更乱。
+ *   正确做法：把任务名打出来 + 快闪灯，等人按复位 ——
+ *   至少你知道是哪个任务的栈给小了。
+ *==============================================================================*/
+
+#include <stdint.h>
+#include <stddef.h>
+#include <stdio.h>
+
+#include "FreeRTOS.h"
+#include "task.h"
+
+#include "bsp_gpio.h"
+
+
+/* 栈溢出被捕获：打印任务名 + 快闪运行灯（一眼看出是哪种故障） */
+void vApplicationStackOverflowHook(TaskHandle_t xTask, char * pcTaskName)
+{
+    (void)xTask;
+
+    printf("\r\n[FATAL] 栈溢出！任务名 = %s\r\n",
+           (pcTaskName != NULL) ? pcTaskName : "?");
+    printf("        把 tasks.h 里对应的 STACK_xxx 加大，然后重新编译\r\n");
+
+    for (;;)
+    {
+        bsp_led_toggle();
+        for (volatile uint32_t i = 0U; i < 2000000U; i++) { __NOP(); }
+    }
+}
+
+
+/* 堆分配失败：几乎总是 configTOTAL_HEAP_SIZE 给小了 */
+void vApplicationMallocFailedHook(void)
+{
+    printf("\r\n[FATAL] 堆分配失败！configTOTAL_HEAP_SIZE 需要加大\r\n");
+    printf("        当前配置 = 40KB，可考虑 48KB 或 56KB\r\n");
+
+    for (;;)
+    {
+        bsp_led_toggle();
+        for (volatile uint32_t i = 0U; i < 4000000U; i++) { __NOP(); }
+    }
+}

@@ -1,0 +1,69 @@
+#!/bin/sh
+#
+# GEC6818 开机自启脚本（SysV init）
+# 安装：cp S90warehouse-gateway /etc/init.d/ && chmod +x /etc/init.d/S90warehouse-gateway
+#
+# 命名规则：S 开头表示启动（数字决定顺序），K 开头表示停止。
+# 90 表示在大部分服务之后启动（网络先起来）。
+
+DAEMON=/usr/bin/warehouse-gateway
+CONF=/etc/warehouse/gateway.conf
+PIDFILE=/var/run/warehouse-gateway.pid
+LOGDIR=/var/log/warehouse
+
+start() {
+    echo "启动 warehouse-gateway ..."
+
+    # 先确认串口设备在不在，不在就别启动（否则白跑）
+    if [ ! -e /dev/ttyUSB0 ]; then
+        echo "  警告：/dev/ttyUSB0 不存在，等待 USB 转 RS485 枚举"
+        # USB 设备枚举可能需要一点时间，重试 5 次
+        for i in 1 2 3 4 5; do
+            sleep 1
+            [ -e /dev/ttyUSB0 ] && break
+        done
+    fi
+
+    if [ ! -e /dev/ttyUSB0 ]; then
+        echo "  错误：仍找不到 /dev/ttyUSB0，启动失败"
+        return 1
+    fi
+
+    mkdir -p "$LOGDIR"
+
+    # 后台启动，日志按天分割由 logrotate 负责
+    start-stop-daemon --start --background --make-pidfile \
+        --pidfile "$PIDFILE" \
+        --exec "$DAEMON" -- -c "$CONF" >> "$LOGDIR/gateway.log" 2>&1
+
+    echo "  已启动，日志：$LOGDIR/gateway.log"
+}
+
+stop() {
+    echo "停止 warehouse-gateway ..."
+    # 发 SIGTERM 让网关优雅退出（保存状态、关数据库）
+    start-stop-daemon --stop --pidfile "$PIDFILE" --retry 10
+    rm -f "$PIDFILE"
+    echo "  已停止"
+}
+
+status() {
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat $PIDFILE)" 2>/dev/null; then
+        echo "warehouse-gateway 正在运行 (pid $(cat $PIDFILE))"
+    else
+        echo "warehouse-gateway 未运行"
+    fi
+}
+
+case "$1" in
+    start)   start   ;;
+    stop)    stop    ;;
+    restart) stop; sleep 1; start ;;
+    status)  status  ;;
+    *)
+        echo "用法: $0 {start|stop|restart|status}"
+        exit 1
+        ;;
+esac
+
+exit 0

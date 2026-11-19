@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>仓储监控看板</title>
+<style>
+  :root{--bg:#0f1720;--card:#1b2531;--line:#2b3644;--fg:#e6edf3;--dim:#8b98a5;
+        --ok:#3fb950;--warn:#d29922;--bad:#f85149;--accent:#58a6ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 20px;
+         border-bottom:1px solid var(--line);background:#131c26;position:sticky;top:0;z-index:9}
+  h1{font-size:17px;margin:0;font-weight:600}
+  .pill{padding:2px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line);color:var(--dim)}
+  .pill.on{color:var(--ok);border-color:#1f4d2b}
+  .pill.off{color:var(--bad);border-color:#5c1f1f}
+  button{background:#22303f;color:var(--fg);border:1px solid var(--line);border-radius:6px;
+         padding:5px 12px;cursor:pointer;font-size:13px}
+  button:hover{border-color:var(--accent)}
+  main{padding:20px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .card.warn{border-color:#6b4b13}
+  .card.bad{border-color:#7d2626;box-shadow:0 0 0 1px #7d2626 inset}
+  .card.offline{opacity:.45;filter:grayscale(.6)}
+  .card h2{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+  .sub{color:var(--dim);font-size:12px;margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .tile{background:#151e28;border:1px solid var(--line);border-radius:8px;padding:10px}
+  .tile .k{color:var(--dim);font-size:12px}
+  .tile .v{font-size:20px;font-weight:600;margin-top:2px}
+  .tile .u{font-size:12px;color:var(--dim);font-weight:400;margin-left:2px}
+  .v.ok{color:var(--ok)} .v.warn{color:var(--warn)} .v.bad{color:var(--bad)}
+  #chartbox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;
+            grid-column:1/-1}
+  canvas{width:100%;height:180px;display:block}
+  footer{color:var(--dim);font-size:12px;padding:0 20px 24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>仓储监控看板</h1>
+  <span id="src" class="pill">数据源：--</span>
+  <span id="conn" class="pill off">未连接</span>
+  <span id="upd" class="pill">最后更新：--</span>
+  <button id="pause">暂停轮询</button>
+</header>
+
+<main>
+  <div class="card" id="card-1">
+    <h2>节点 1 · STM32 <span class="pill" id="st-1">--</span></h2>
+    <div class="sub">地址 1 · 光照 / 人体 / 温湿度 / 烟雾 / 风扇</div>
+    <div class="grid">
+      <div class="tile"><div class="k">温度</div><div class="v" id="t-1">--</div></div>
+      <div class="tile"><div class="k">湿度</div><div class="v" id="h-1">--</div></div>
+      <div class="tile"><div class="k">光照</div><div class="v" id="l-1">--</div></div>
+      <div class="tile"><div class="k">人体存在</div><div class="v" id="p-1">--</div></div>
+      <div class="tile"><div class="k">风扇</div><div class="v" id="f-1">--</div></div>
+      <div class="tile"><div class="k">烟雾</div><div class="v" id="s-1">--</div></div>
+    </div>
+    <div class="sub" style="margin:12px 0 0">状态字 <b id="ws-1">--</b> · 故障码 <b id="fc-1">--</b></div>
+  </div>
+
+  <div class="card" id="card-2">
+    <h2>节点 2 · WS231 <span class="pill" id="st-2">--</span></h2>
+    <div class="sub">地址 2 · 温湿度 / 水浸 / 门磁 / 烟雾（支持主动上报）</div>
+    <div class="grid">
+      <div class="tile"><div class="k">温度</div><div class="v" id="t-2">--</div></div>
+      <div class="tile"><div class="k">湿度</div><div class="v" id="h-2">--</div></div>
+      <div class="tile"><div class="k">门磁</div><div class="v" id="d-2">--</div></div>
+      <div class="tile"><div class="k">水浸</div><div class="v" id="w-2">--</div></div>
+      <div class="tile"><div class="k">烟雾</div><div class="v" id="s-2">--</div></div>
+      <div class="tile"><div class="k">故障标记</div><div class="v" id="ff-2">--</div></div>
+    </div>
+  </div>
+
+  <div id="chartbox">
+    <h2 style="margin:0 0 8px;font-size:15px">温度趋势（最近 60 个采样点）</h2>
+    <canvas id="chart" width="900" height="180"></canvas>
+    <div class="sub" style="margin:8px 0 0">
+      <span style="color:#58a6ff">■</span> 节点 1（STM32）
+      &nbsp;&nbsp;<span style="color:#d29922">■</span> 节点 2（WS231）
+      &nbsp;&nbsp;阈值 30°C 以上标红
+    </div>
+  </div>
+</main>
+
+<footer>
+  数据接口：<code>GET /api/status</code>（每 1 秒轮询一次）。
+  启动服务：<code>python tools/dashboard/serve.py</code>
+</footer>
+
+<script>
+/* 纯手写，无框架：fetch 轮询 + 两个卡片 + 一条 canvas 折线 */
+const POLL_MS = 1000;          /* 轮询间隔 */
+const MAXPTS  = 60;            /* 趋势保留点数 */
+const hist = { 1: [], 2: [] }; /* 两个节点的温度历史 */
+let timer = null, paused = false, fails = 0;
+
+const $ = id => document.getElementById(id);
+
+function setV(id, text, cls) {
+  const el = $(id);
+  el.textContent = text;
+  el.className = 'v' + (cls ? ' ' + cls : '');
+}
+
+/* 温度：可能是负的，保留一位小数 */
+function tempText(v) {
+  if (v === null || v === undefined || isNaN(v)) return '--';
+  return (v < 0 ? '-' : '') + Math.abs(v).toFixed(1) + '°C';
+}
+
+function renderSTM32(n) {
+  $('card-1').className = 'card' + (n.online === false ? ' offline' : '') +
+      (n.smoke ? ' bad' : (n.temp_c > 30 || n.alarm ? ' warn' : ''));
+  $('st-1').textContent = n.online === false ? '离线' : '在线';
+  $('st-1').className = 'pill ' + (n.online === false ? 'off' : 'on');
+
+  setV('t-1', tempText(n.temp_c), n.temp_c > 30 ? 'bad' : (n.temp_c > 28 ? 'warn' : 'ok'));
+  $('h-1').innerHTML = (n.humidity ?? '--') + '<span class="u">%RH</span>';
+  $('l-1').innerHTML = (n.light ?? '--') + '<span class="u">lx</span>';
+  setV('p-1', n.presence ? '有人' : '无人', n.presence ? 'warn' : 'ok');
+  setV('f-1', n.fan_on ? '开' : '关', n.fan_on ? 'warn' : 'ok');
+  setV('s-1', n.smoke ? '有烟' : '无烟', n.smoke ? 'bad' : 'ok');
+  $('ws-1').textContent = '0x' + (n.status ?? 0).toString(16).padStart(4, '0');
+  $('fc-1').textContent = n.fault_code ?? '--';
+}
+
+function renderWS231(n) {
+  $('card-2').className = 'card' + (n.online === false ? ' offline' : '') +
+      (n.smoke ? ' bad' : (n.temp_c > 30 || n.fault_flag ? ' warn' : ''));
+  $('st-2').textContent = n.online === false ? '离线' : '在线';
+  $('st-2').className = 'pill ' + (n.online === false ? 'off' : 'on');
+
+  setV('t-2', tempText(n.temp_c), n.temp_c > 30 ? 'bad' : (n.temp_c < 5 ? 'warn' : 'ok'));
+  $('h-2').innerHTML = (n.humidity ?? '--') + '<span class="u">%RH</span>';
+  setV('d-2', n.door ? '开' : '关', n.door ? 'warn' : 'ok');
+  setV('w-2', n.water ? '有水' : '无水', n.water ? 'bad' : 'ok');
+  setV('s-2', n.smoke ? '有烟' : '无烟', n.smoke ? 'bad' : 'ok');
+  setV('ff-2', n.fault_flag ? '异常' : '正常', n.fault_flag ? 'bad' : 'ok');
+}
+
+/* 折线图：横轴是采样序号，纵轴是温度，自动按数据范围缩放 */
+function drawChart() {
+  const c = $('chart'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height, pad = 28;
+  ctx.clearRect(0, 0, W, H);
+
+  let all = hist[1].concat(hist[2]).filter(v => typeof v === 'number');
+  if (!all.length) return;
+  let lo = Math.min(...all, 10), hi = Math.max(...all, 35);
+  if (hi - lo < 5) { hi += 2; lo -= 2; }
+
+  const X = i => pad + (W - pad * 2) * (MAXPTS < 2 ? 0 : i / (MAXPTS - 1));
+  const Y = v => H - pad - (H - pad * 2) * (v - lo) / (hi - lo);
+
+  /* 网格 + 刻度 */
+  ctx.strokeStyle = '#2b3644'; ctx.fillStyle = '#8b98a5';
+  ctx.font = '11px system-ui'; ctx.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) {
+    const v = lo + (hi - lo) * k / 4, y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+    ctx.fillText(v.toFixed(1) + '°C', 2, y + 4);
+  }
+  /* 30°C 警戒线 */
+  if (lo < 30 && hi > 30) {
+    ctx.strokeStyle = '#f85149'; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(pad, Y(30)); ctx.lineTo(W - pad, Y(30)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  const line = (arr, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+    const off = MAXPTS - arr.length;                 /* 右对齐，最新点在右边 */
+    arr.forEach((v, i) => {
+      const x = X(off + i), y = Y(v);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  };
+  line(hist[1], '#58a6ff');
+  line(hist[2], '#d29922');
+}
+
+function pushTemp(addr, v) {
+  if (typeof v !== 'number') return;
+  const a = hist[addr];
+  a.push(v);
+  while (a.length > MAXPTS) a.shift();
+}
+
+function setConn(ok, text) {
+  $('conn').textContent = text;
+  $('conn').className = 'pill ' + (ok ? 'on' : 'off');
+}
+
+async function poll() {
+  try {
+    const r = await fetch('/api/status', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    fails = 0;
+    setConn(true, '已连接');
+
+    $('src').textContent = '数据源：' + (d.source || '未知');
+    const nodes = Array.isArray(d.nodes) ? d.nodes : [];
+    const n1 = nodes.find(n => n.addr === 1) || {};
+    const n2 = nodes.find(n => n.addr === 2) || {};
+    renderSTM32(n1);
+    renderWS231(n2);
+    pushTemp(1, n1.temp_c);
+    pushTemp(2, n2.temp_c);
+    drawChart();
+
+    const t = new Date((d.ts || Date.now() / 1000) * 1000);
+    $('upd').textContent = '最后更新：' + t.toLocaleTimeString('zh-CN');
+  } catch (e) {
+    fails++;
+    setConn(false, '连接失败 ×' + fails);
+    $('upd').textContent = '最后更新：--（' + e.message + '）';
+  } finally {
+    if (!paused) timer = setTimeout(poll, POLL_MS);   /* 递归 setTimeout，不堆叠请求 */
+  }
+}
+
+$('pause').addEventListener('click', () => {
+  paused = !paused;
+  $('pause').textContent = paused ? '继续轮询' : '暂停轮询';
+  if (!paused) { clearTimeout(timer); poll(); }
+});
+
+poll();
+</script>
+</body>
+</html>

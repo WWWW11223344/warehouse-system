@@ -1,0 +1,400 @@
+#!/bin/sh
+# =============================================================================
+# 仓储系统 · 开机自启 + 运行管理脚本（GEC6818 板子用）
+#
+# =============================================================================
+# 【这个脚本开机自动做什么】
+#
+#   ① 等网卡 Link Up（板子实测要 70+ 秒，不等的话 ifconfig 会报错）
+#   ② 配 IP（192.168.0.240，避开路由器 DHCP 池，防止 ARP 冲突）
+#   ③ 自动探测 USB 转 RS485 设备（ttyUSB0/1/2 编号会跳，自动改配置）
+#   ④ 日志轮转（防 gw.log 写满 / 分区，导致 SQLite 报 disk I/O error）
+#   ⑤ ★ 启动网关（setsid 脱离终端，SecureCRT 断开也不会被杀）
+#   ⑥ ★ 启动触摸屏 UI（后台跑，屏幕直接显示界面）
+#   ⑦ ★ 看门狗：网关/UI 挂了自动重启（各最多 5 次）
+#
+# =============================================================================
+# 【安装（在板子上执行一次）】
+#
+#     cp S99warehouse-gateway /etc/init.d/
+#     chmod +x /etc/init.d/S99warehouse-gateway
+#
+#   之后板子开机全自动，不用敲任何命令。
+#
+# =============================================================================
+# 【手动控制】
+#
+#     /etc/init.d/S99warehouse-gateway start
+#     /etc/init.d/S99warehouse-gateway stop
+#     /etc/init.d/S99warehouse-gateway restart
+#     /etc/init.d/S99warehouse-gateway status
+#     /etc/init.d/S99warehouse-gateway ui          # 只启动 UI
+#     /etc/init.d/S99warehouse-gateway kill-ui     # 只停 UI
+#
+# =============================================================================
+# 【为什么需要这个脚本（踩过的坑）】
+#
+#   1) 网卡 Link Up 慢：不等待就 ifconfig，会 "Network is unreachable"
+#   2) /tmp 是内存文件系统，重启清空 → 程序和数据库必须放 /root
+#   3) 只用 & 后台跑，SecureCRT 断开会发 SIGHUP 杀掉进程 → 必须 setsid
+#   4) /dev/ttyUSB0 的编号会跳（插拔/内核枚举顺序）→ 必须自动探测
+#   5) gw.log 增长很快，写满 / 分区 → SQLite 会报 disk I/O error → 必须轮转
+#   6) 板子静态 IP 和 PC 的 WiFi 网段撞车会造成 ARP 冲突
+#      → 所以用 .240（避开路由器 DHCP 池）
+#   7) 触摸屏 UI 和网关是两个进程，必须分别管理
+#   8) 网关的 MQTT 状态机有 bug 会永久卡在 DOWN（已修）
+#      → 看门狗是最后一道保险
+# =============================================================================
+
+GW_DIR=/root
+GW_BIN=$GW_DIR/warehouse-gateway
+GW_CONF=$GW_DIR/gateway-arm.conf
+GW_LOG=$GW_DIR/gw.log
+GW_PID=$GW_DIR/gw.pid
+
+UI_BIN=$GW_DIR/warehouse_ui
+UI_LOG=$GW_DIR/ui.log
+UI_PID=$GW_DIR/ui.pid
+
+NET_IP=192.168.0.240
+NET_MASK=255.255.255.0
+
+# 看门狗参数
+WATCH_MAX_RESTART=5         # 最多自动重启几次（防止无限重启把日志写爆）
+WATCH_INTERVAL=20           # 每多少秒检查一次
+
+# =============================================================================
+# 工具函数
+# =============================================================================
+
+# 按【可执行文件名】精确找进程 PID（避免把本脚本自己匹配进去）
+gw_pids() {
+    ps 2>/dev/null | grep -v grep | grep -E "[ /]warehouse-gateway( |$)" | awk '{print $1}'
+}
+
+ui_pids() {
+    ps 2>/dev/null | grep -v grep | grep -E "[ /]warehouse_ui( |$)" | awk '{print $1}'
+}
+
+# =============================================================================
+# 网络
+# =============================================================================
+net_up() {
+    i=0
+    c=0
+    while [ $i -lt 150 ]; do
+        c=$(cat /sys/class/net/eth0/carrier 2>/dev/null)
+        [ "$c" = "1" ] && break
+        sleep 1
+        i=$((i + 1))
+    done
+    echo "[net] eth0 carrier=$c (waited ${i}s)"
+
+    ifconfig eth0 $NET_IP netmask $NET_MASK up
+    echo "[net] eth0 = $NET_IP"
+}
+
+# =============================================================================
+# 串口自动探测
+# =============================================================================
+probe_serial() {
+    cur_dev=$(grep '^serial\.device' "$GW_CONF" 2>/dev/null | sed 's/.*= *//' | tr -d ' \r')
+    if [ -c "$cur_dev" ]; then
+        echo "[net] 串口：$cur_dev"
+        return 0
+    fi
+
+    for d in /dev/ttyUSB0 /dev/ttyUSB1 /dev/ttyUSB2 /dev/ttyUSB3 /dev/ttyACM0; do
+        if [ -c "$d" ]; then
+            echo "[net] 串口自动探测：$cur_dev 不存在，改用 $d"
+            sed -i "s|^serial\.device.*|serial.device       = $d|" "$GW_CONF"
+            return 0
+        fi
+    done
+
+    echo "[net] ★ 没找到任何 USB 串口设备（RS485 适配器没插？）"
+    return 1
+}
+
+# =============================================================================
+# 日志轮转
+# =============================================================================
+rotate_log() {
+    if [ -f "$GW_LOG" ]; then
+        sz=$(wc -c < "$GW_LOG" 2>/dev/null)
+        if [ -n "$sz" ] && [ "$sz" -gt 1048576 ]; then      # > 1MB 就滚动
+            mv -f "$GW_LOG" "$GW_LOG.1" 2>/dev/null
+            echo "[gw] 日志已轮转 ($GW_LOG -> $GW_LOG.1)"
+        fi
+    fi
+}
+
+# =============================================================================
+# 启动网关
+# =============================================================================
+start_gw() {
+    if [ ! -x "$GW_BIN" ]; then
+        echo "[gw] ★ 找不到可执行文件 $GW_BIN"
+        return 1
+    fi
+    if [ ! -f "$GW_CONF" ]; then
+        echo "[gw] ★ 找不到配置文件 $GW_CONF"
+        return 1
+    fi
+
+    running=$(gw_pids | head -1)
+    if [ -n "$running" ]; then
+        echo "[gw] 已在运行 (pid $running)"
+        echo "$running" > "$GW_PID"
+        return 0
+    fi
+
+    rotate_log
+
+    echo "[gw] 启动中... 日志 -> $GW_LOG"
+    cd $GW_DIR || return 1
+
+    # ★ setsid 脱离终端：否则 SecureCRT 断开时 SIGHUP 会杀掉它
+    if command -v setsid >/dev/null 2>&1; then
+        setsid "$GW_BIN" -c "$GW_CONF" >> "$GW_LOG" 2>&1 &
+    else
+        nohup "$GW_BIN" -c "$GW_CONF" >> "$GW_LOG" 2>&1 &
+    fi
+    echo $! > "$GW_PID"
+    sleep 2
+
+    if kill -0 "$(cat $GW_PID)" 2>/dev/null; then
+        echo "[gw] 启动成功 (pid $(cat $GW_PID))"
+        return 0
+    fi
+
+    echo "[gw] ★ 启动失败，看日志：tail -30 $GW_LOG"
+    return 1
+}
+
+# =============================================================================
+# 启动 UI
+# =============================================================================
+start_ui() {
+    if [ ! -x "$UI_BIN" ]; then
+        echo "[ui] ★ 找不到 $UI_BIN（触摸屏界面不会显示）"
+        return 1
+    fi
+
+    running=$(ui_pids | head -1)
+    if [ -n "$running" ]; then
+        echo "[ui] 已在运行 (pid $running)"
+        echo "$running" > "$UI_PID"
+        return 0
+    fi
+
+    # UI 日志轮转
+    if [ -f "$UI_LOG" ]; then
+        sz=$(wc -c < "$UI_LOG" 2>/dev/null)
+        if [ -n "$sz" ] && [ "$sz" -gt 262144 ]; then       # > 256KB 滚动
+            mv -f "$UI_LOG" "$UI_LOG.1" 2>/dev/null
+        fi
+    fi
+
+    echo "[ui] 启动中... 日志 -> $UI_LOG"
+    cd $GW_DIR || return 1
+
+    # ★ 也要 setsid：UI 是后台进程，不能占着控制台
+    if command -v setsid >/dev/null 2>&1; then
+        setsid "$UI_BIN" >> "$UI_LOG" 2>&1 &
+    else
+        nohup "$UI_BIN" >> "$UI_LOG" 2>&1 &
+    fi
+    echo $! > "$UI_PID"
+    sleep 2
+
+    if kill -0 "$(cat $UI_PID)" 2>/dev/null; then
+        echo "[ui] 启动成功 (pid $(cat $UI_PID))"
+        return 0
+    fi
+
+    echo "[ui] ★ 启动失败，看日志：tail -20 $UI_LOG"
+    return 1
+}
+
+# =============================================================================
+# 看门狗（后台循环，随板子一直跑）
+#
+# 【为什么需要】
+#   · 网关/UI 都可能因为边界情况退出（UI 打开 framebuffer 失败、串口被拔等）
+#   · 现场部署时没人盯着，挂了就彻底停了
+#   · 这个循环每 20 秒检查一次，挂了就拉起来
+#
+# 【为什么要限制次数】
+#   如果程序有必然崩溃的 bug，无限重启会：
+#     · 疯狂刷日志 → 写满 / 分区
+#     · 占满 CPU
+#   所以最多重启 WATCH_MAX_RESTART 次，之后停下并留下明显日志。
+# =============================================================================
+watchdog() {
+    n_gw=0
+    n_ui=0
+
+    echo "[watch] 看门狗启动（每 ${WATCH_INTERVAL}s 检查，最多各重启 ${WATCH_MAX_RESTART} 次）"
+
+    while [ 1 ]; do
+        sleep $WATCH_INTERVAL
+
+        # ---- 网关 ----
+        if [ -z "$(gw_pids)" ]; then
+            if [ $n_gw -lt $WATCH_MAX_RESTART ]; then
+                n_gw=$((n_gw + 1))
+                echo "[watch] ★ 网关不在了，第 $n_gw 次自动重启" >> "$GW_LOG"
+                start_gw >> "$GW_LOG" 2>&1
+            elif [ $n_gw -eq $WATCH_MAX_RESTART ]; then
+                n_gw=$((n_gw + 1))
+                echo "[watch] ★★ 网关重启次数超限（$WATCH_MAX_RESTART 次），停止自动重启" >> "$GW_LOG"
+            fi
+        fi
+
+        # ---- UI ----
+        if [ -x "$UI_BIN" ] && [ -z "$(ui_pids)" ]; then
+            if [ $n_ui -lt $WATCH_MAX_RESTART ]; then
+                n_ui=$((n_ui + 1))
+                echo "[watch] ★ UI 不在了，第 $n_ui 次自动重启" >> "$UI_LOG"
+                start_ui >> "$UI_LOG" 2>&1
+            elif [ $n_ui -eq $WATCH_MAX_RESTART ]; then
+                n_ui=$((n_ui + 1))
+                echo "[watch] ★★ UI 重启次数超限（$WATCH_MAX_RESTART 次），停止自动重启" >> "$UI_LOG"
+            fi
+        fi
+    done
+}
+
+# =============================================================================
+# 停止
+# =============================================================================
+stop_gw() {
+    if [ -f "$GW_PID" ]; then
+        pid=$(cat "$GW_PID")
+        if kill -0 "$pid" 2>/dev/null; then
+            kill "$pid" 2>/dev/null
+            sleep 1
+            kill -9 "$pid" 2>/dev/null
+            echo "[gw] 已停止 (pid $pid)"
+        fi
+        rm -f "$GW_PID"
+    else
+        echo "[gw] 没有 pid 文件，按名字兜底杀"
+    fi
+    # ★ 兜底用 -9：SIGTERM 时网关的优雅退出可能卡住（实测遇到过）
+    killall -9 warehouse-gateway 2>/dev/null
+}
+
+stop_ui() {
+    if [ -f "$UI_PID" ]; then
+        pid=$(cat "$UI_PID")
+        if kill -0 "$pid" 2>/dev/null; then
+            kill "$pid" 2>/dev/null
+            sleep 1
+            kill -9 "$pid" 2>/dev/null
+            echo "[ui] 已停止 (pid $pid)"
+        fi
+        rm -f "$UI_PID"
+    fi
+    killall -9 warehouse_ui 2>/dev/null
+}
+
+stop_watchdog() {
+    wpids=$(ps 2>/dev/null | grep -v grep | grep -E "warehouse-gateway watch|S99warehouse-gateway watch" | awk '{print $1}')
+    for p in $wpids; do
+        kill -9 "$p" 2>/dev/null
+    done
+}
+
+# =============================================================================
+# 状态
+# =============================================================================
+status() {
+    echo "===== 网络 ====="
+    ifconfig eth0 2>/dev/null | grep -E "inet addr|HWaddr|UP"
+
+    echo
+    echo "===== 网关 ====="
+    p=$(gw_pids)
+    if [ -n "$p" ]; then
+        echo "运行中，pid = $p"
+    else
+        echo "未运行"
+    fi
+
+    echo
+    echo "===== 触摸屏 UI ====="
+    u=$(ui_pids)
+    if [ -n "$u" ]; then
+        echo "运行中，pid = $u"
+    else
+        echo "未运行"
+    fi
+
+    echo
+    echo "===== 命令接口 ====="
+    ls -l /tmp/warehouse-cmd.sock 2>/dev/null || echo "(socket 不存在)"
+
+    echo
+    echo "===== 网关日志尾部 ====="
+    tail -12 "$GW_LOG" 2>/dev/null || echo "(还没有日志)"
+
+    echo
+    echo "===== UI 日志尾部 ====="
+    tail -6 "$UI_LOG" 2>/dev/null || echo "(还没有日志)"
+}
+
+# =============================================================================
+# 主入口
+# =============================================================================
+start_all() {
+    net_up
+    probe_serial
+    start_gw
+    sleep 3
+    start_ui
+
+    # 看门狗放最后，脱离终端常驻
+    if command -v setsid >/dev/null 2>&1; then
+        setsid sh "$0" watch >> /dev/null 2>&1 &
+    else
+        nohup sh "$0" watch >> /dev/null 2>&1 &
+    fi
+    echo "[watch] 看门狗已挂起"
+}
+
+case "$1" in
+    start)
+        start_all
+        ;;
+    watch)
+        watchdog
+        ;;
+    stop)
+        stop_watchdog
+        stop_ui
+        stop_gw
+        echo "[all] 已全部停止"
+        ;;
+    restart)
+        stop_watchdog
+        stop_ui
+        stop_gw
+        sleep 2
+        start_all
+        ;;
+    ui)
+        start_ui
+        ;;
+    kill-ui)
+        stop_ui
+        ;;
+    status)
+        status
+        ;;
+    *)
+        echo "用法: $0 {start|stop|restart|status|ui|kill-ui|watch}"
+        exit 1
+        ;;
+esac

@@ -1,0 +1,119 @@
+# =============================================================================
+# 仓储监控网关 · 运行配置
+#
+# ★★ 所有 key 必须和 gateway/src/config.c 的解析表【完全一致】，
+#    否则会被当成"未知配置项"忽略 —— 只打 WARN 不报错，极容易漏。
+#
+#    config.c 当前认识的 31 个 key：
+#      serial.device / serial.baudrate
+#      storage.db_path / storage.batch_rows / storage.flush_ms
+#      mqtt.broker / mqtt.port / mqtt.client_id / mqtt.username / mqtt.password
+#      mqtt.topic.telemetry / mqtt.topic.event / mqtt.topic.cmd / mqtt.topic.status
+#      mqtt.keepalive_s / mqtt.backoff_min_ms / mqtt.backoff_max_ms
+#      poll.timeout / poll.retry / poll.offline_threshold / poll.scan_ms
+#      rule.temp_on_x10 / rule.temp_off_x10 / rule.temp_linger_ms / rule.cmd_queue_depth
+#      health.period_ms / health.queue_warn_depth
+#      log.level / log.console / log.path
+#      misc.tick_ms
+#
+# ★ 2026-10-10 修正：原来的 gateway.conf 用的是旧版 key 名
+#     （poll.period.stm32 / modbus.baudrate / storage.batch_size /
+#       mqtt.keepalive / storage.batch_ms ...）
+#     和 config.c 一个都不匹配 → 10 项配置被静默忽略，
+#     表现是"[WARN] config: 未知配置项: xxx"，而且真正生效的只有 7 项。
+#
+# 用法：
+#     ./warehouse-gateway -c gateway.conf
+#     ./warehouse-gateway -d /dev/ttyUSB0 -b 9600      # 命令行可覆盖串口
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# 串口（USB 转 RS485 适配器）
+#   GEC6818 板子上通常是 /dev/ttyUSB0
+#   Ubuntu 本机测试时改成你的设备（用 ls /dev/ttyUSB* 看）
+# -----------------------------------------------------------------------------
+serial.device       = /dev/ttyUSB0
+serial.baudrate     = 9600
+
+
+# -----------------------------------------------------------------------------
+# 存储（SQLite）
+#   db_path 填 :memory: 可以在完全不落盘的情况下测试
+#   板子上建议 /data/warehouse/warehouse.db（目录要先创建）
+# -----------------------------------------------------------------------------
+storage.db_path     = /data/warehouse/warehouse.db
+storage.batch_rows  = 20
+storage.flush_ms    = 1000
+
+
+# -----------------------------------------------------------------------------
+# MQTT
+#   broker 填 PC 的 IP（板子和 PC 要在同一网段）
+#     Windows 移动热点共享的典型地址是 192.168.137.1
+#     Ubuntu 本机测试用 127.0.0.1
+# -----------------------------------------------------------------------------
+mqtt.broker          = 192.168.137.1
+mqtt.port            = 1883
+mqtt.client_id       = gec6818-gateway
+mqtt.username        =
+mqtt.password        =
+
+mqtt.topic.telemetry = warehouse/telemetry
+mqtt.topic.event     = warehouse/event
+mqtt.topic.cmd       = warehouse/cmd
+mqtt.topic.status    = warehouse/status
+
+mqtt.keepalive_s     = 60
+mqtt.backoff_min_ms  = 1000
+mqtt.backoff_max_ms  = 15000
+
+
+# -----------------------------------------------------------------------------
+# 轮询
+#   poll.timeout           单次响应超时（ms）
+#   poll.retry             每次请求最多重试几次
+#   poll.offline_threshold 连续几次失败判设备离线
+#   poll.scan_ms           状态机推进节拍（不是"每个从站的周期"）
+# -----------------------------------------------------------------------------
+poll.timeout            = 500
+poll.retry              = 2
+poll.offline_threshold  = 3
+poll.scan_ms            = 50
+
+
+# -----------------------------------------------------------------------------
+# 本地规则（温控滞回）
+#   temp_on_x10    开风扇阈值，300 = 30.0 °C
+#   temp_off_x10   关风扇阈值，280 = 28.0 °C
+#   temp_linger_ms 超阈值要持续这么久才动作
+# -----------------------------------------------------------------------------
+rule.temp_on_x10        = 300
+rule.temp_off_x10       = 280
+rule.temp_linger_ms     = 5000
+rule.cmd_queue_depth    = 16
+
+
+# -----------------------------------------------------------------------------
+# 健康监控
+# -----------------------------------------------------------------------------
+health.period_ms        = 1000
+health.queue_warn_depth = 12
+
+
+# -----------------------------------------------------------------------------
+# 日志
+#   level:   0=ERROR 1=WARN 2=INFO 3=DEBUG
+#   console: 1 = 同时输出到 stdout
+#   path:    空 = 不写文件
+# -----------------------------------------------------------------------------
+log.level               = 2
+log.console             = 1
+log.path                =
+
+
+# -----------------------------------------------------------------------------
+# 其它
+#   tick_ms  reactor 定时器粒度（ms）
+# -----------------------------------------------------------------------------
+misc.tick_ms            = 100
