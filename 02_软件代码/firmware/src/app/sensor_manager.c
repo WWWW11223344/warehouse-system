@@ -271,7 +271,11 @@ static int dht22_read(uint32_t low_ms, int16_t *temp_x10, uint16_t *humidity,
     uint32_t guard;
     uint16_t raw_t;
 
-    buf[0] = 0U; buf[1] = 0U; buf[2] = 0U; buf[3] = 0U; buf[4] = 0U;
+    buf[0] = 0U;
+    buf[1] = 0U;
+    buf[2] = 0U;
+    buf[3] = 0U;
+    buf[4] = 0U;
 
     /* ---- 起始信号 ---- */
     dht22_pin_output();
@@ -477,7 +481,9 @@ void sensor_manager_step(uint32_t now_ms)
 
     health_report(HEALTH_MOD_SENSOR, now_ms);
 
-    if (s_started == 0U) {              /* 第一次进来只记时间，别一到就超时采样 */
+    /* 第一次进来只记时间，否则上电立刻就会判成采样超时 */
+    if (s_started == 0U)
+    {
         s_started       = 1U;
         s_dht_last_ms   = now_ms;
         s_adc_last_ms   = now_ms;
@@ -606,8 +612,8 @@ void sensor_manager_step(uint32_t now_ms)
 
     if (r >= 0)
     {
-        s_snap.presence = (ld2410c_get_presence(&s_presence_dev) != 0)
-                          ? 1U : 0U;
+        s_snap.presence =
+            (ld2410c_get_presence(&s_presence_dev) != 0) ? 1U : 0U;
         s_snap.presence_valid = 1U;
         s_presence_fail       = 0U;
         fault_clear_if_mine(FAULT_PRESENCE_SENSOR);

@@ -284,9 +284,9 @@ static slave_action_t handle_write_multiple(const uint8_t *rx, size_t rx_len,
 static uint32_t ota_be32_get(const uint8_t *p)
 {
     return ((uint32_t)p[0] << OTA_BE32_SHIFT_B3)
-           | ((uint32_t)p[1] << OTA_BE32_SHIFT_B2)
-           | ((uint32_t)p[2] << OTA_BE32_SHIFT_B1)
-           | ((uint32_t)p[3]);
+            | ((uint32_t)p[1] << OTA_BE32_SHIFT_B2)
+            | ((uint32_t)p[2] << OTA_BE32_SHIFT_B1)
+            | ((uint32_t)p[3]);
 }
 
 /*----------------------------------------------------------------------------

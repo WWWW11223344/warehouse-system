@@ -179,7 +179,7 @@ void bsp_led_toggle(void)
  * 功率输出
  *==============================================================================*/
 //控制“输出电源”（PWR_OUT）引脚开关
- int bsp_gpio_pwr_out_set(uint8_t on)
+int bsp_gpio_pwr_out_set(uint8_t on)
 {
     //s_ready表示BSP GPIO模块已经初始化
     if (s_ready == 0U)

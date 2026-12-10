@@ -17,6 +17,7 @@
 """
 
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -276,6 +277,10 @@ def process(rel, dry):
             if pat not in s:
                 continue
             if s.endswith(';') or s.startswith('*') or s.startswith('/*'):
+                continue
+            # 【必须排除调用点】if (led_is_on(id) != 0U) 也叫 led_is_on(...
+            # 定义行的行首一定不是这些关键字
+            if re.match(r'(if|for|while|switch|else|do|return|case)\b', s):
                 continue
             # 必须是定义：本行以 ')' 结尾（或行尾就是函数签名），下一行是 {
             j = i + 1

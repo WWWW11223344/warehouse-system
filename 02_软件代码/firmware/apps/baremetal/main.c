@@ -229,7 +229,9 @@ static void task_health(uint32_t now_ms)
 
     health_step(now_ms);
 
-    if (1) {   /* DEMO: force feed, sensors not installed yet */
+    /* DEMO：传感器还没装，先无条件喂狗 */
+    if (1)
+    {
         (void)watchdog_feed(now_ms);
     }
     else

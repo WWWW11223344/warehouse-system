@@ -221,11 +221,15 @@ void sched_tick_isr(void)
         {
             continue;
         }
-        if (t->period_ms == 0U) {                    /* 防御：0 周期会死循环 */
+        /* 防御：0 周期会让 next_run 永远不前进，变成死循环 */
+        if (t->period_ms == 0U)
+        {
             t->next_run = s_now_ms + 1U;
             continue;
         }
-        if ((int32_t)(s_now_ms - t->next_run) < 0) { /* ★ 有符号差值，回绕安全 */
+        /* 用有符号差值判到点没到：计数器回绕时也不会算错 */
+        if ((int32_t)(s_now_ms - t->next_run) < 0)
+        {
             continue;
         }
 

@@ -126,7 +126,12 @@
  *------------------------------------------------------------------------------*/
 void vAssertCalled(const char *file, unsigned long line);
 #define configASSERT( x ) \
-    do { if( ( x ) == 0 ) { vAssertCalled( __FILE__, __LINE__ ); } } while( 0 )
+    do { \
+        if( ( x ) == 0 ) \
+        { \
+            vAssertCalled( __FILE__, __LINE__ ); \
+        } \
+    } while( 0 )
 
 /*------------------------------------------------------------------------------
  * 按需打开的内核 API（不开就不会被编译进来，省 Flash）

@@ -73,7 +73,9 @@ int watchdog_init(uint32_t timeout_ms)
     for (i = 0U; i < 7U; i++)
     {
         ticks = (WATCHDOG_LSI_HZ / s_presc_div[i]) * timeout_ms / WDG_MS_PER_SEC;
-        if ((ticks > 0U) && (ticks <= WDG_RELOAD_MAX)) {   /* reload 最大 0xFFF，即 4096 个计数 */
+        /* reload 最大 0xFFF，即 4096 个计数，超过就得换更大分频 */
+        if ((ticks > 0U) && (ticks <= WDG_RELOAD_MAX))
+        {
             pick_idx = i;
             break;
         }

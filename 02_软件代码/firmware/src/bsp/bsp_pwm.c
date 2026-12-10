@@ -134,8 +134,8 @@ int bsp_pwm_init(void)
     oc.TIM_OutputState = TIM_OutputState_Enable;
     oc.TIM_OutputNState = TIM_OutputNState_Disable;
     oc.TIM_Pulse       = 0U;                    /* °Ô 0 = πÿ∂œµÁ∆Ω */
-    oc.TIM_OCPolarity  = (BSP_PWM_ACTIVE_HIGH != 0U) ? TIM_OCPolarity_High
-                                                     : TIM_OCPolarity_Low;
+    oc.TIM_OCPolarity  = (BSP_PWM_ACTIVE_HIGH != 0U)
+                        ? TIM_OCPolarity_High : TIM_OCPolarity_Low;
     oc.TIM_OCNPolarity = TIM_OCNPolarity_High;
     oc.TIM_OCIdleState = TIM_OCIdleState_Reset;
     oc.TIM_OCNIdleState = TIM_OCNIdleState_Reset;
