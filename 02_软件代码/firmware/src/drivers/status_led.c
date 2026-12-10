@@ -24,6 +24,11 @@
  * 返回   : STATUS_LED_OK 成功；STATUS_LED_ERR_PARAM/STATE 为错误码
  * 说明   : 清零心跳与闪码记账，两只灯先全灭
  *----------------------------------------------------------------------------*/
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名）
+ *============================================================================*/
+#define STATUS_LED_HEARTBEAT_MIN_MS  50U       /* 心跳周期下限，再小会把调度周期压得没余量 */
+
 int status_led_init_dev(status_led_t *dev)
 {
     if (dev == NULL)
@@ -201,9 +206,9 @@ int status_led_set_heartbeat(status_led_t *dev, uint32_t heartbeat_ms)
     }
 
     /* 太小的心跳周期会把调度周期压得没有余量，给个下限 */
-    if ((heartbeat_ms != 0U) && (heartbeat_ms < 50U))
+    if ((heartbeat_ms != 0U) && (heartbeat_ms < STATUS_LED_HEARTBEAT_MIN_MS))
     {
-        heartbeat_ms = 50U;
+        heartbeat_ms = STATUS_LED_HEARTBEAT_MIN_MS;
     }
 
     dev->heartbeat_ms      = heartbeat_ms;

@@ -167,9 +167,39 @@ class FileCheck(object):
         self.code = split_code_and_comment(text)
         self.is_header = is_header
         self.viol = []
+        self.def_ctx = self.mark_def_context()
 
     def add(self, rule, lineno, msg):
         self.viol.append((rule, lineno, msg))
+
+    def mark_def_context(self):
+        """标记「定义区」行：枚举体内部、以及常量声明的花括号初值表。
+
+        4-2（禁止魔法数字）针对的是代码里凭空出现的数字，
+        而枚举项的值、常量表的表项本身就是定义，不是使用，
+        所以这些行不该算魔法数字。
+        """
+        out = [False] * len(self.code)
+        active = None
+        depth = 0
+        for i, line in enumerate(self.code):
+            s = line.strip()
+            if active is None:
+                if re.search(r'\benum\b[^;{}]*\{', s):
+                    active = 'enum'
+                    depth = 0
+                elif (re.search(r'=\s*\{', s) and
+                      not re.match(r'(if|for|while|switch|else|do)\b', s)):
+                    active = 'init'
+                    depth = 0
+                else:
+                    continue
+            out[i] = True
+            depth += s.count('{') - s.count('}')
+            if depth <= 0:
+                active = None
+                depth = 0
+        return out
 
     def cl(self, no):
         """取第 no 行（1 起）的代码文本。"""
@@ -328,6 +358,8 @@ class FileCheck(object):
             s = line.strip()
             if not s or s.startswith('#'):
                 continue
+            if self.def_ctx[no - 1]:
+                continue            # 枚举项 / 常量表表项属于定义，不算魔法数字
             if allow_ctx.search(s):
                 continue
             for m in re.finditer(r'(?<![A-Za-z0-9_.])(\d{2,}|0x[0-9A-Fa-f]{2,})[uUlL]*'

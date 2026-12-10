@@ -24,6 +24,12 @@
  * 返回   : LD2410C_OK 成功；LD2410C_ERR_PARAM/STATE 为错误码
  * 说明   : 按引脚实际电平定初值，避免开机先报无人再跳有人（上层会看到一次假跳变）
  *----------------------------------------------------------------------------*/
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名）
+ *============================================================================*/
+#define LD2410C_SCRATCH_LEN          64U       /* 抽干缓冲时一次读的字节数 */
+#define LD2410C_DRAIN_ROUNDS         16U       /* 一次 poll 最多抽几轮，防止万一死循环 */
+
 int ld2410c_init(ld2410c_t *dev)
 {
     if (dev == NULL)
@@ -264,7 +270,7 @@ int ld2410c_uart_bind(ld2410c_t *dev, ring_buffer_t *rx_ring)
  *----------------------------------------------------------------------------*/
 int ld2410c_uart_poll(ld2410c_t *dev, uint32_t now_ms)
 {
-    uint8_t scratch[64];
+    uint8_t scratch[LD2410C_SCRATCH_LEN];
     uint32_t n;
     uint32_t guard = 0U;
 
@@ -278,7 +284,7 @@ int ld2410c_uart_poll(ld2410c_t *dev, uint32_t now_ms)
     /* 第一版不解析协议，只把缓冲抽干。
      * 模块在 256000 下持续往外发，不抽干的话 256 字节的环几毫秒就满，
      * 然后上层的"接收溢出"会报成传感器故障 —— 那是假故障。 */
-    while (guard < 16U)
+    while (guard < LD2410C_DRAIN_ROUNDS)
     {
         n = bsp_uart_read(BSP_UART_SENSOR, scratch, (uint32_t)sizeof(scratch));
         if (n == 0U)

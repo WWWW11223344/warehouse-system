@@ -271,11 +271,22 @@ static slave_action_t handle_write_multiple(const uint8_t *rx, size_t rx_len,
 #define OTA_QUERY_RESP_LEN   13U
 
 
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名）
+ *============================================================================*/
+#define OTA_BE32_SHIFT_B3            24U       /* 32 位数最高字节的右移位数 */
+#define OTA_BE32_SHIFT_B2            16U       /* 32 位数第 2 字节的右移位数 */
+#define OTA_BE32_SHIFT_B1            8U        /* 32 位数第 3 字节的右移位数 */
+#define OTA_REQ_OFF_VERSION          10U       /* OTA 开始帧里 version 字段的偏移 */
+#define OTA_QUERY_BODY_LEN           11U       /* OTA 查询响应里除 CRC 外的字节数 */
+
 /* 大端读/写 32 位 */
 static uint32_t ota_be32_get(const uint8_t *p)
 {
-    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
-           ((uint32_t)p[2] << 8)  | ((uint32_t)p[3]);
+    return ((uint32_t)p[0] << OTA_BE32_SHIFT_B3)
+           | ((uint32_t)p[1] << OTA_BE32_SHIFT_B2)
+           | ((uint32_t)p[2] << OTA_BE32_SHIFT_B1)
+           | ((uint32_t)p[3]);
 }
 
 /*----------------------------------------------------------------------------
@@ -287,9 +298,9 @@ static uint32_t ota_be32_get(const uint8_t *p)
  *----------------------------------------------------------------------------*/
 static void ota_be32_put(uint8_t *p, uint32_t v)
 {
-    p[0] = (uint8_t)(v >> 24);
-    p[1] = (uint8_t)(v >> 16);
-    p[2] = (uint8_t)(v >> 8);
+    p[0] = (uint8_t)(v >> OTA_BE32_SHIFT_B3);
+    p[1] = (uint8_t)(v >> OTA_BE32_SHIFT_B2);
+    p[2] = (uint8_t)(v >> OTA_BE32_SHIFT_B1);
     p[3] = (uint8_t)(v);
 }
 
@@ -323,7 +334,7 @@ static slave_action_t handle_ota(const uint8_t *rx, size_t rx_len,
         }
         v1 = ota_be32_get(rx + 2);      /* total_len */
         v2 = ota_be32_get(rx + 6);      /* expect_crc32 */
-        rc = ota_client_begin(v1, v2, ota_be32_get(rx + 10));
+        rc = ota_client_begin(v1, v2, ota_be32_get(rx + OTA_REQ_OFF_VERSION));
 
         out[2] = (uint8_t)rc;
         ota_be32_put(out + 3, 0U);      /* written = 0 */
@@ -393,7 +404,7 @@ static slave_action_t handle_ota(const uint8_t *rx, size_t rx_len,
             out[2] = st;
             ota_be32_put(out + 3, total);
             ota_be32_put(out + 7, written);
-            (void)modbus_append_crc(out, 11U);
+            (void)modbus_append_crc(out, OTA_QUERY_BODY_LEN);
             *out_len = OTA_QUERY_RESP_LEN;
             return RESPOND;
         }

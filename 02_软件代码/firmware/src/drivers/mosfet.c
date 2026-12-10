@@ -23,6 +23,11 @@
  * 返回   : MOSFET_OK 成功；MOSFET_ERR_PARAM/STATE 为错误码
  * 说明   : 先把占空比压到 0，上电就让风扇转起来是安全隐患
  *----------------------------------------------------------------------------*/
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名）
+ *============================================================================*/
+#define MOSFET_DUTY_FULL             100U      /* 全速对应的占空比百分比 */
+
 int mosfet_init_dev(mosfet_t *dev)
 {
     if (dev == NULL)
@@ -117,7 +122,7 @@ int mosfet_set_dev(mosfet_t *dev, uint8_t on)
 {
     if (on != 0U)
     {
-        return mosfet_set_duty_dev(dev, 100U);
+        return mosfet_set_duty_dev(dev, MOSFET_DUTY_FULL);
     }
     return mosfet_set_duty_dev(dev, 0U);
 }
