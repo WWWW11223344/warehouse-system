@@ -17,6 +17,13 @@
 #include "bsp_gpio.h"
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : status_led_init_dev
+ * 功能   : 初始化状态灯实例
+ * 参数   : dev 设备指针
+ * 返回   : STATUS_LED_OK 成功；STATUS_LED_ERR_PARAM/STATE 为错误码
+ * 说明   : 清零心跳与闪码记账，两只灯先全灭
+ *----------------------------------------------------------------------------*/
 int status_led_init_dev(status_led_t *dev)
 {
     if (dev == NULL)
@@ -144,6 +151,13 @@ static uint8_t blink_step(status_led_t *dev, uint32_t now_ms)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : status_led_poll_dev
+ * 功能   : 推进心跳与闪码两个状态机
+ * 参数   : dev 设备指针；now_ms 当前毫秒
+ * 返回   : 1 本周期输出有变化；0 无变化；负数为错误码
+ * 说明   : 全部用 now_ms 计时，驱动里不 Delay——Delay 会拖长整个调度周期
+ *----------------------------------------------------------------------------*/
 int status_led_poll_dev(status_led_t *dev, uint32_t now_ms)
 {
     uint8_t changed = 0U;
@@ -172,6 +186,13 @@ int status_led_poll_dev(status_led_t *dev, uint32_t now_ms)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : status_led_set_heartbeat
+ * 功能   : 设置心跳周期
+ * 参数   : dev 设备指针；heartbeat_ms 心跳毫秒
+ * 返回   : STATUS_LED_OK 成功；STATUS_LED_ERR_PARAM 指针为空
+ * 说明   : 非 0 时下限压到 50ms（再小会把调度周期压得没余量）；传 0 表示关掉心跳
+ *----------------------------------------------------------------------------*/
 int status_led_set_heartbeat(status_led_t *dev, uint32_t heartbeat_ms)
 {
     if (dev == NULL)
@@ -192,6 +213,13 @@ int status_led_set_heartbeat(status_led_t *dev, uint32_t heartbeat_ms)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : status_led_hold_run
+ * 功能   : 让运行灯常亮或常灭（接管心跳）
+ * 参数   : dev 设备指针；on 非 0 常亮，0 常灭
+ * 返回   : LED_OK 成功；负数为错误码
+ * 说明   : 会先关掉心跳，否则两处抢同一个灯会变成乱闪
+ *----------------------------------------------------------------------------*/
 int status_led_hold_run(status_led_t *dev, uint8_t on)
 {
     if (dev == NULL)
@@ -205,6 +233,13 @@ int status_led_hold_run(status_led_t *dev, uint8_t on)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : status_led_set_blink_code
+ * 功能   : 设置故障灯闪几下
+ * 参数   : dev 设备指针；code 次数
+ * 返回   : STATUS_LED_OK 成功；STATUS_LED_ERR_PARAM 指针为空
+ * 说明   : 换次数立即从头闪，否则用户看到的是半截次数没法数；code 为 0 表示常灭
+ *----------------------------------------------------------------------------*/
 int status_led_set_blink_code(status_led_t *dev, uint16_t code)
 {
     if (dev == NULL)
@@ -227,6 +262,12 @@ int status_led_set_blink_code(status_led_t *dev, uint16_t code)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : status_led_get_beat_level
+ * 功能   : 取心跳当前电平
+ * 参数   : dev 设备指针
+ * 返回   : 0 或 1；指针为空返回 0
+ *----------------------------------------------------------------------------*/
 uint8_t status_led_get_beat_level(const status_led_t *dev)
 {
     if (dev == NULL)
@@ -237,6 +278,12 @@ uint8_t status_led_get_beat_level(const status_led_t *dev)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : status_led_get_blink_code
+ * 功能   : 取当前闪码次数
+ * 参数   : dev 设备指针
+ * 返回   : 次数；指针为空返回 0
+ *----------------------------------------------------------------------------*/
 uint16_t status_led_get_blink_code(const status_led_t *dev)
 {
     if (dev == NULL)
@@ -273,6 +320,12 @@ static void singleton_ensure(void)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : status_led_init
+ * 功能   : 单例接口：初始化状态灯
+ * 参数   : 无
+ * 返回   : STATUS_LED_OK 成功；STATUS_LED_ERR_STATE 引脚未就绪
+ *----------------------------------------------------------------------------*/
 int status_led_init(void)
 {
     int rc = status_led_init_dev(&s_singleton);
@@ -281,6 +334,13 @@ int status_led_init(void)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : status_led_poll
+ * 功能   : 单例接口：推进状态机
+ * 参数   : now_ms 当前毫秒
+ * 返回   : 1 有变化；0 无变化；未初始化返回负错误码
+ * 说明   : 没人调过 init 时会自动补一次，心跳是「程序还活着」的唯一肉眼指示
+ *----------------------------------------------------------------------------*/
 int status_led_poll(uint32_t now_ms)
 {
     singleton_ensure();
@@ -292,6 +352,13 @@ int status_led_poll(uint32_t now_ms)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : status_led_set_alarm
+ * 功能   : 单例接口：设置告警状态
+ * 参数   : on 非 0 告警，0 解除
+ * 返回   : STATUS_LED_OK 成功；未初始化返回负错误码
+ * 说明   : 告警时故障灯闪 3 下，解除时常灭
+ *----------------------------------------------------------------------------*/
 int status_led_set_alarm(uint8_t on)
 {
     singleton_ensure();
