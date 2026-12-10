@@ -89,26 +89,62 @@
  *     40~49  32.0C 高平台   —— 保证"开风扇"条件能持续够 3 秒 linger
  *     50~59  32.0 -> 27.0   —— 线性回落
  *
- * 想改快慢就改这里的 60；想改范围就改 270/320 这两个端点。
+ * 想改快慢就改 SM_SIM_CYCLE_S；想改范围就改 SM_T_LOW_X10 / SM_T_HIGH_X10。
  *==============================================================================*/
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名，不许直接写裸数字）
+ *============================================================================*/
+#define SM_MS_PER_SEC          1000U      /* 毫秒/秒 */
+#define SM_SIM_CYCLE_S         60U        /* 模拟曲线周期 60 秒 */
+#define SM_T_RISE_START_S      10U        /* 0~9 秒恒定 27.0C */
+#define SM_T_RISE_END_S        40U        /* 10~39 秒线性爬升到 32.0C */
+#define SM_T_PLATEAU_END_S     50U        /* 40~49 秒保持 32.0C */
+#define SM_T_LOW_X10           270U       /* 端点低 27.0C（0.1C 单位） */
+#define SM_T_HIGH_X10          320U       /* 端点高 32.0C（0.1C 单位） */
+#define SM_T_SPAN_X10          50U        /* 两端点温差 5.0C（0.1C 单位） */
+#define SM_T_RISE_SPAN_S       30U        /* 爬升段跨度 30 秒 */
+#define SM_T_FALL_SPAN_S       10U        /* 回落段跨度 10 秒 */
+#define SM_SIM_HUMI_BASE       48U        /* 无传感器时模拟湿度基数 %RH */
+#define SM_SIM_HUMI_SPAN       5U         /* 模拟湿度浮动幅度 %RH */
+#define SM_SIM_STEP_MS         5000U      /* 模拟值每 5 秒变一次 */
+#define SM_DHT_START_LOW_US    30U        /* 主机起始低电平 30us，DHT22 规格值 */
+#define SM_DHT_BIT_SAMPLE_US   40U        /* 每位先低 40us 再采样，用来区分 0/1 */
+#define SM_DHT_EDGE_GUARD      20000U     /* 等边沿的防死等上限 */
+#define SM_ADC_GUARD_MAX       200000U    /* 等 ADC 转换完成的防死等上限 */
+#define SM_BIT_ONE             0x01U      /* 位值 1 */
+#define SM_X10                 10U        /* 整数与 0.1 单位的换算系数 */
+#define SM_X10_S               10        /* 有符号版：负温度参与除法/取余时必须用它 */
+#define SM_HUMI_RAW_MAX        100U       /* 湿度原始值上限 %RH */
+#define SM_TEMP_RAW_MAX        80U        /* 温度原始值上限 C */
+#define SM_HUMI_VALID_X10      1000U      /* 合法湿度上限 100.0%RH（0.1 单位） */
+#define SM_TEMP_VALID_MIN_X10  (-400)     /* 合法温度下限 -40.0C（0.1 单位） */
+#define SM_TEMP_VALID_MAX_X10  800        /* 合法温度上限 80.0C（0.1 单位） */
+#define SM_TEMP_ABS_MASK       0x7FU      /* 温度绝对值掩码 */
+#define SM_TEMP_SIGN_MASK      0x80U      /* 温度符号位 */
+#define SM_PRINT_PERIOD_MS     1000U      /* 串口打印周期 1 秒 */
+
 #if (SENSOR_SIM_FALLBACK != 0U)
 static int16_t sim_temp_t10(uint32_t now_ms)
 {
-    uint32_t p = (now_ms / 1000U) % 60U;
+    uint32_t p = (now_ms / SM_MS_PER_SEC) % SM_SIM_CYCLE_S;
 
-    if (p < 10U)
+    if (p < SM_T_RISE_START_S)
     {
-        return (int16_t)270;                                     /* 27.0C */
+        return (int16_t)SM_T_LOW_X10;              /* 27.0C */
     }
-    if (p < 40U)
+    if (p < SM_T_RISE_END_S)
     {
-        return (int16_t)(270U + (p - 10U) * 50U / 30U);           /* 27.0 -> 32.0 */
+        return (int16_t)(SM_T_LOW_X10
+                         + (((p - SM_T_RISE_START_S) * SM_T_SPAN_X10)
+                            / SM_T_RISE_SPAN_S));
     }
-    if (p < 50U)
+    if (p < SM_T_PLATEAU_END_S)
     {
-        return (int16_t)320;                                     /* 32.0C */
+        return (int16_t)SM_T_HIGH_X10;             /* 32.0C */
     }
-    return (int16_t)(320U - (p - 50U) * 50U / 10U);               /* 32.0 -> 27.0 */
+    return (int16_t)(SM_T_HIGH_X10
+                     - (((p - SM_T_PLATEAU_END_S) * SM_T_SPAN_X10)
+                        / SM_T_FALL_SPAN_S));
 }
 #endif
 
@@ -242,7 +278,7 @@ static int dht22_read(uint32_t low_ms, int16_t *temp_x10, uint16_t *humidity,
     GPIO_ResetBits(DHT22_PORT, DHT22_PIN);
     Delay_ms(low_ms);
     dht22_pin_input();
-    Delay_us(30U);
+    Delay_us(SM_DHT_START_LOW_US);
 
     if (dht22_level() != 0U)
     {
@@ -253,7 +289,7 @@ static int dht22_read(uint32_t low_ms, int16_t *temp_x10, uint16_t *humidity,
     guard = 0U;
     while (dht22_level() == 0U)
     {
-        if (++guard > 20000U)
+        if (++guard > SM_DHT_EDGE_GUARD)
         {
             return -2;
         }
@@ -261,7 +297,7 @@ static int dht22_read(uint32_t low_ms, int16_t *temp_x10, uint16_t *humidity,
     guard = 0U;
     while (dht22_level() != 0U)
     {
-        if (++guard > 20000U)
+        if (++guard > SM_DHT_EDGE_GUARD)
         {
             return -3;
         }
@@ -275,21 +311,21 @@ static int dht22_read(uint32_t low_ms, int16_t *temp_x10, uint16_t *humidity,
             guard = 0U;
             while (dht22_level() == 0U)
             {
-                if (++guard > 20000U)
+                if (++guard > SM_DHT_EDGE_GUARD)
                 {
                     return -4;
                 }
             }
-            Delay_us(40U);
+            Delay_us(SM_DHT_BIT_SAMPLE_US);
             buf[i] = (uint8_t)(buf[i] << 1);
             if (dht22_level() != 0U)
             {
-                buf[i] = (uint8_t)(buf[i] | 0x01U);
+                buf[i] = (uint8_t)(buf[i] | SM_BIT_ONE);
             }
             guard = 0U;
             while (dht22_level() != 0U)
             {
-                if (++guard > 20000U)
+                if (++guard > SM_DHT_EDGE_GUARD)
                 {
                     return -5;
                 }
@@ -310,17 +346,19 @@ static int dht22_read(uint32_t low_ms, int16_t *temp_x10, uint16_t *humidity,
      * 判据：buf[1]、buf[3] 同时为 0，且整数部分在合理量程内 -> 按 DHT11 解。
      * DHT22 恰好读到 xx.0 时也会命中，但那只是把 0.1 单位的 0 当成整数 0，误差 <=0.05，
      * 对仓库这种场景无所谓。*/
-    if ((buf[1] == 0U) && (buf[3] == 0U) && (buf[0] <= 100U) && (buf[2] <= 80U))
+    if ((buf[1] == 0U) && (buf[3] == 0U)
+        && (buf[0] <= SM_HUMI_RAW_MAX) && (buf[2] <= SM_TEMP_RAW_MAX))
     {
-        *humidity = (uint16_t)((uint16_t)buf[0] * 10U);      /* 统一成 0.1%RH */
-        *temp_x10 = (int16_t)((int16_t)buf[2] * 10);         /* 统一成 0.1C   */
+        *humidity = (uint16_t)((uint16_t)buf[0] * SM_X10);      /* 统一成 0.1%RH */
+        *temp_x10 = (int16_t)((int16_t)buf[2] * SM_X10_S);         /* 统一成 0.1C   */
         *is_dht11 = 1U;
     }
     else
     {
         *humidity = (uint16_t)(((uint16_t)buf[0] << 8) | (uint16_t)buf[1]);
-        raw_t     = (uint16_t)((((uint16_t)buf[2] & 0x7FU) << 8) | (uint16_t)buf[3]);
-        if ((buf[2] & 0x80U) != 0U)
+        raw_t     = (uint16_t)((((uint16_t)buf[2] & SM_TEMP_ABS_MASK) << 8)
+                               | (uint16_t)buf[3]);
+        if ((buf[2] & SM_TEMP_SIGN_MASK) != 0U)
         {
             *temp_x10 = (int16_t)(-(int16_t)raw_t);      /* 负温度：最高位是符号 */
         }
@@ -352,7 +390,7 @@ static void mq2_init(void)
     GPIO_Init(MQ2_PORT, &g);
 
     c.ADC_Mode             = ADC_Mode_Independent;
-    c.ADC_Prescaler        = ADC_Prescaler_Div4;        /* 84MHz/4 = 21MHz（上限 36MHz） */
+    c.ADC_Prescaler        = ADC_Prescaler_Div4;   /* 84MHz/4 = 21MHz */
     c.ADC_DMAAccessMode    = ADC_DMAAccessMode_Disabled;
     c.ADC_TwoSamplingDelay = ADC_TwoSamplingDelay_5Cycles;
     ADC_CommonInit(&c);
@@ -367,7 +405,8 @@ static void mq2_init(void)
     ADC_Init(MQ2_ADC, &a);
 
     ADC_Cmd(MQ2_ADC, ENABLE);
-    ADC_RegularChannelConfig(MQ2_ADC, MQ2_ADC_CHANNEL, 1U, ADC_SampleTime_144Cycles);
+    ADC_RegularChannelConfig(MQ2_ADC, MQ2_ADC_CHANNEL, 1U,
+                             ADC_SampleTime_144Cycles);
 }
 
 /* 返回 0~4095；0xFFFF = 超时 */
@@ -378,7 +417,7 @@ static uint16_t mq2_read_raw(void)
     ADC_SoftwareStartConv(MQ2_ADC);
     while (ADC_GetFlagStatus(MQ2_ADC, ADC_FLAG_EOC) == RESET)
     {
-        if (++guard > 200000U)
+        if (++guard > SM_ADC_GUARD_MAX)
         {
             return 0xFFFFU;
         }
@@ -418,7 +457,8 @@ void sensor_manager_init(void)
     s_started       = 0U;
 
     /* PB9 属于 GPIOB，GPIOG 还要留给 PG8(RS485 DE)，两个都开 */
-    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOG | RCC_AHB1Periph_GPIOB, ENABLE);
+    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOG | RCC_AHB1Periph_GPIOB,
+                           ENABLE);
     dht22_pin_input();
 
     mq2_init();
@@ -463,16 +503,17 @@ void sensor_manager_step(uint32_t now_ms)
             ret = dht22_read(DHT_LOW_MS_SLOW, &t, &h, &is11);
         }
 
-        if ((ret == 0) && (h <= 1000U) && (t > -400) && (t < 800))
+        if ((ret == 0) && (h <= SM_HUMI_VALID_X10)
+            && (t > SM_TEMP_VALID_MIN_X10) && (t < SM_TEMP_VALID_MAX_X10))
         {
             s_snap.temp_x10   = t;
             /* ★ 寄存器 REG_HUMIDITY 的语义是整数 %RH（温度才是 x10），
              *   所以这里必须把 0.1%RH 除掉 10，否则界面上会显示 485%。*/
-            s_snap.humidity   = (uint16_t)(h / 10U);
+            s_snap.humidity   = (uint16_t)(h / SM_X10);
             s_snap.temp_valid = 1U;
             s_dht_fail        = 0U;
             s_dht_is11        = is11;
-            s_sim_flags       = (uint8_t)(s_sim_flags & (uint8_t)(~SIM_FLAG_DHT));
+            s_sim_flags = (uint8_t)(s_sim_flags & (uint8_t)(~SIM_FLAG_DHT));
             fault_clear_if_mine(FAULT_TEMP_SENSOR);
         }
         else
@@ -485,8 +526,10 @@ void sensor_manager_step(uint32_t now_ms)
             if (s_dht_fail >= SENSOR_FAIL_THRESHOLD)
             {
 #if (SENSOR_SIM_FALLBACK != 0U)
-                s_snap.temp_x10   = sim_temp_t10(now_ms);   /* 27~32C 三角波，60 秒一圈 */
-                s_snap.humidity   = (uint16_t)(48U + (uint16_t)((now_ms / 5000U) % 5U));
+                s_snap.temp_x10   = sim_temp_t10(now_ms);   /* 27~32C 三角波 */
+                s_snap.humidity   = (uint16_t)(SM_SIM_HUMI_BASE
+                                    + (uint16_t)((now_ms / SM_SIM_STEP_MS)
+                                                 % SM_SIM_HUMI_SPAN));
                 s_snap.temp_valid = 1U;
                 s_sim_flags       = (uint8_t)(s_sim_flags | SIM_FLAG_DHT);
 #else
@@ -522,7 +565,8 @@ void sensor_manager_step(uint32_t now_ms)
         else
         {
             s_adc_fail  = 0U;
-            s_adc_avg   = (uint16_t)(((uint32_t)s_adc_avg * 3U + (uint32_t)raw) / 4U);
+            s_adc_avg = (uint16_t)(((uint32_t)s_adc_avg * 3U
+                                    + (uint32_t)raw) / 4U);
             s_sim_flags = (uint8_t)(s_sim_flags & (uint8_t)(~SIM_FLAG_MQ2));
         }
 
@@ -562,7 +606,8 @@ void sensor_manager_step(uint32_t now_ms)
 
     if (r >= 0)
     {
-        s_snap.presence       = (ld2410c_get_presence(&s_presence_dev) != 0) ? 1U : 0U;
+        s_snap.presence = (ld2410c_get_presence(&s_presence_dev) != 0)
+                          ? 1U : 0U;
         s_snap.presence_valid = 1U;
         s_presence_fail       = 0U;
         fault_clear_if_mine(FAULT_PRESENCE_SENSOR);
@@ -586,11 +631,11 @@ void sensor_manager_step(uint32_t now_ms)
     /*--------------------------------------------------------------------------
      * 每秒打一行，方便现场盯
      *------------------------------------------------------------------------*/
-    if ((uint32_t)(now_ms - s_print_last_ms) >= 1000U)
+    if ((uint32_t)(now_ms - s_print_last_ms) >= SM_PRINT_PERIOD_MS)
     {
         int16_t tv = s_snap.temp_x10;
-        int     ti = (int)(tv / 10);
-        int     td = (int)(tv % 10);
+        int     ti = (int)(tv / SM_X10_S);
+        int     td = (int)(tv % SM_X10_S);
 
         if (td < 0)
         {
@@ -599,7 +644,7 @@ void sensor_manager_step(uint32_t now_ms)
 
         printf("[dht22] %sT=%d.%dC H=%u%%  [mq2] adc=%u smoke=%u %s\r\n",
                ((s_sim_flags & SIM_FLAG_DHT) != 0U) ? "[SIM] "
-                                                    : ((s_dht_is11 != 0U) ? "[DHT11] " : ""),
+               : ((s_dht_is11 != 0U) ? "[DHT11] " : ""),
                ti, td,
                (unsigned)s_snap.humidity,
                (unsigned)s_adc_avg,
