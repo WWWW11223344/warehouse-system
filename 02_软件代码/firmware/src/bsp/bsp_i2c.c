@@ -627,29 +627,31 @@ int bsp_i2c_probe(uint8_t dev_addr)
 int bsp_i2c_scan(uint8_t *found, uint32_t max_count, uint32_t *out_count)
 {
     uint32_t addr;
-    uint32_t n = 0U;
+    uint32_t nbytes = 0U;
 
     if (s_i2c.initialized == 0U)
     {
         return BSP_I2C_ERR_STATE;
     }
 
-    for (addr = (uint32_t)BSP_I2C_ADDR_MIN; addr <= (uint32_t)BSP_I2C_ADDR_MAX; addr++)
+    for (addr = (uint32_t)BSP_I2C_ADDR_MIN;
+         addr <= (uint32_t)BSP_I2C_ADDR_MAX;
+         addr++)
     {
         /* 扫描用不带恢复重试的版本：一轮 100 多个地址，重试会把耗时拖很长 */
         if (i2c_transfer_once((uint8_t)addr, NULL, 0U, NULL, 0U) == BSP_I2C_OK)
         {
-            if ((found != NULL) && (n < max_count))
+            if ((found != NULL) && (nbytes < max_count))
             {
-                found[n] = (uint8_t)addr;
+                found[nbytes] = (uint8_t)addr;
             }
-            n++;
+            nbytes++;
         }
     }
 
     if (out_count != NULL)
     {
-        *out_count = n;
+        *out_count = nbytes;
     }
     return BSP_I2C_OK;
 }

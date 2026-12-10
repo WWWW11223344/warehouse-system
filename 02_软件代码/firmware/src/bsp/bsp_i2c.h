@@ -89,7 +89,8 @@ int bsp_i2c_write(uint8_t dev_addr, const uint8_t *buf, uint32_t len);
 int bsp_i2c_write_reg(uint8_t dev_addr, uint8_t reg, uint8_t value);
 
 /* 读寄存器：START + 地址+写 + reg + ReSTART + 地址+读 + buf... + STOP */
-int bsp_i2c_read_regs(uint8_t dev_addr, uint8_t reg, uint8_t *buf, uint32_t len);
+int bsp_i2c_read_regs(uint8_t dev_addr, uint8_t reg, uint8_t *buf,
+    uint32_t len);
 
 /*------------------------------------------------------------------------------
  * ★ 不带寄存器地址的直接读

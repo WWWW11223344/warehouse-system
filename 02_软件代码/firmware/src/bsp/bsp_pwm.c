@@ -41,7 +41,9 @@ static bsp_pwm_t s_pwm;
 static uint32_t rcc_div_of(uint32_t code)
 {
     /* RCC 的 HPRE/PPRE 是编码值不是分频数：0xxx = 不分频，1xxx 见表 */
-    static const uint16_t div_tab[8] = { 2U, 4U, 8U, 16U, 64U, 128U, 256U, 512U };
+    static const uint16_t div_tab[8] = {
+        2U, 4U, 8U, 16U, 64U, 128U, 256U, 512U
+    };
     //0不分频
     if ((code & BSP_PWM_PRE_BIT) == 0U)
     {
@@ -217,7 +219,8 @@ int bsp_pwm_set_duty(uint8_t duty_percent)
     }
 
     /* duty=100 时 CCR = arr+1 > arr，输出恒为有效电平（真正 100%） */
-    ccr = ((uint32_t)s_pwm.arr + 1U) * (uint32_t)duty_percent / BSP_PWM_PERCENT_MAX;
+    ccr = ((uint32_t)s_pwm.arr + 1U) * (uint32_t)duty_percent
+        / BSP_PWM_PERCENT_MAX;
 
     s_pwm.duty = duty_percent;
     s_pwm.ccr  = (uint16_t)ccr;
@@ -248,7 +251,8 @@ int bsp_pwm_set_raw(uint16_t ccr)
     }
 
     s_pwm.ccr  = ccr;
-    s_pwm.duty = (uint8_t)((uint32_t)ccr * BSP_PWM_PERCENT_MAX / ((uint32_t)s_pwm.arr + 1U));
+    s_pwm.duty = (uint8_t)((uint32_t)ccr * BSP_PWM_PERCENT_MAX
+        / ((uint32_t)s_pwm.arr + 1U));
     TIM_SetCompare3(TIM3, ccr);
     return BSP_PWM_OK;
 }

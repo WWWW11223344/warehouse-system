@@ -88,7 +88,8 @@ int buzzer_set_dev(buzzer_t *dev, uint8_t on)
  * 返回   : BUZZER_OK 成功；错误码见 buzzer.h
  * 说明   : 只登记次数，实际节奏交给 buzzer_poll_dev()；times 为 0 等价于常停
  *----------------------------------------------------------------------------*/
-int buzzer_beep_dev(buzzer_t *dev, uint16_t times, uint32_t on_ms, uint32_t off_ms)
+int buzzer_beep_dev(buzzer_t *dev, uint16_t times, uint32_t on_ms,
+    uint32_t off_ms)
 {
     if (dev == NULL)
     {

@@ -126,24 +126,24 @@
 #if (SENSOR_SIM_FALLBACK != 0U)
 static int16_t sim_temp_t10(uint32_t now_ms)
 {
-    uint32_t p = (now_ms / SM_MS_PER_SEC) % SM_SIM_CYCLE_S;
+    uint32_t sec_in_cycle = (now_ms / SM_MS_PER_SEC) % SM_SIM_CYCLE_S;
 
-    if (p < SM_T_RISE_START_S)
+    if (sec_in_cycle < SM_T_RISE_START_S)
     {
         return (int16_t)SM_T_LOW_X10;              /* 27.0C */
     }
-    if (p < SM_T_RISE_END_S)
+    if (sec_in_cycle < SM_T_RISE_END_S)
     {
         return (int16_t)(SM_T_LOW_X10
-                         + (((p - SM_T_RISE_START_S) * SM_T_SPAN_X10)
+                         + (((sec_in_cycle - SM_T_RISE_START_S) * SM_T_SPAN_X10)
                             / SM_T_RISE_SPAN_S));
     }
-    if (p < SM_T_PLATEAU_END_S)
+    if (sec_in_cycle < SM_T_PLATEAU_END_S)
     {
         return (int16_t)SM_T_HIGH_X10;             /* 32.0C */
     }
     return (int16_t)(SM_T_HIGH_X10
-                     - (((p - SM_T_PLATEAU_END_S) * SM_T_SPAN_X10)
+                     - (((sec_in_cycle - SM_T_PLATEAU_END_S) * SM_T_SPAN_X10)
                         / SM_T_FALL_SPAN_S));
 }
 #endif
@@ -477,7 +477,7 @@ void sensor_manager_init(void)
  *==============================================================================*/
 void sensor_manager_step(uint32_t now_ms)
 {
-    int r;
+    int step_rc;
 
     health_report(HEALTH_MOD_SENSOR, now_ms);
 
@@ -495,27 +495,28 @@ void sensor_manager_step(uint32_t now_ms)
      *------------------------------------------------------------------------*/
     if ((uint32_t)(now_ms - s_dht_last_ms) >= DHT22_PERIOD_MS)
     {
-        int16_t  t   = 0;
-        uint16_t h   = 0U;
+        int16_t  temp_x10   = 0;
+        uint16_t humi_x10   = 0U;
         int      ret;
         uint8_t  is11 = 0U;
 
         s_dht_last_ms = now_ms;
 
         /* 先快时序（DHT22），不应答再慢时序（DHT11） */
-        ret = dht22_read(DHT_LOW_MS_FAST, &t, &h, &is11);
+        ret = dht22_read(DHT_LOW_MS_FAST, &temp_x10, &humi_x10, &is11);
         if (ret != 0)
         {
-            ret = dht22_read(DHT_LOW_MS_SLOW, &t, &h, &is11);
+            ret = dht22_read(DHT_LOW_MS_SLOW, &temp_x10, &humi_x10, &is11);
         }
 
-        if ((ret == 0) && (h <= SM_HUMI_VALID_X10)
-            && (t > SM_TEMP_VALID_MIN_X10) && (t < SM_TEMP_VALID_MAX_X10))
+        if ((ret == 0) && (humi_x10 <= SM_HUMI_VALID_X10)
+            && (temp_x10 > SM_TEMP_VALID_MIN_X10)
+            && (temp_x10 < SM_TEMP_VALID_MAX_X10))
         {
-            s_snap.temp_x10   = t;
+            s_snap.temp_x10   = temp_x10;
             /* ★ 寄存器 REG_HUMIDITY 的语义是整数 %RH（温度才是 x10），
              *   所以这里必须把 0.1%RH 除掉 10，否则界面上会显示 485%。*/
-            s_snap.humidity   = (uint16_t)(h / SM_X10);
+            s_snap.humidity   = (uint16_t)(humi_x10 / SM_X10);
             s_snap.temp_valid = 1U;
             s_dht_fail        = 0U;
             s_dht_is11        = is11;
@@ -608,9 +609,9 @@ void sensor_manager_step(uint32_t now_ms)
     /*--------------------------------------------------------------------------
      * 人体存在（不变）
      *------------------------------------------------------------------------*/
-    r = ld2410c_poll(&s_presence_dev, now_ms);
+    step_rc = ld2410c_poll(&s_presence_dev, now_ms);
 
-    if (r >= 0)
+    if (step_rc >= 0)
     {
         s_snap.presence =
             (ld2410c_get_presence(&s_presence_dev) != 0) ? 1U : 0U;

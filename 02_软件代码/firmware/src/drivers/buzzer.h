@@ -78,7 +78,8 @@ int buzzer_init_dev(buzzer_t *dev);
 int buzzer_set_dev(buzzer_t *dev, uint8_t on);
 
 /* 响 times 声。times = 0 等价于关掉。on_ms/off_ms 传 0 用默认值 */
-int buzzer_beep_dev(buzzer_t *dev, uint16_t times, uint32_t on_ms, uint32_t off_ms);
+int buzzer_beep_dev(buzzer_t *dev, uint16_t times, uint32_t on_ms,
+    uint32_t off_ms);
 
 /*------------------------------------------------------------------------------
  * 周期调用（非阻塞）

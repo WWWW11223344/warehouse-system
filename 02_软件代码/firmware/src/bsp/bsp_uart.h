@@ -115,7 +115,8 @@ int bsp_uart_is_ready(bsp_uart_port_t port);
  *------------------------------------------------------------------------------*/
 int bsp_uart_write(bsp_uart_port_t port, const uint8_t *data, uint32_t len,
                    uint32_t timeout_ms);
-int bsp_uart_write_byte(bsp_uart_port_t port, uint8_t byte, uint32_t timeout_ms);
+int bsp_uart_write_byte(bsp_uart_port_t port, uint8_t byte,
+    uint32_t timeout_ms);
 
 /*------------------------------------------------------------------------------
  * 等"发送完成"（TC = 移位寄存器也空了）

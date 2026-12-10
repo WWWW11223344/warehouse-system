@@ -289,8 +289,8 @@ int bsp_rs485_poll(bsp_rs485_t *dev, uint32_t now_ms)
 
     /* DE 回读：影子说发送态，引脚本该是 DE 的有效电平。
      * ?? DE 引脚待实测；这里老报不符就先怀疑 BSP_RS485_DE_PIN 接错了。 */
-    expect_level = (uint8_t)((dev->de_asserted != 0U) ? BSP_RS485_DE_ACTIVE_HIGH
-                                                      : (1U - BSP_RS485_DE_ACTIVE_HIGH));
+    expect_level = (uint8_t)((dev->de_asserted != 0U)
+        ? BSP_RS485_DE_ACTIVE_HIGH : (1U - BSP_RS485_DE_ACTIVE_HIGH));
     if (bsp_gpio_rs485_de_level() != expect_level)
     {
         dev->de_mismatch_count++;

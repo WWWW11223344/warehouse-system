@@ -42,7 +42,8 @@ typedef uint8_t sched_handle_t;
 /* 周期枚举，避免手算写错 */
 typedef enum { SCHED_1MS = 1, SCHED_2MS = 2, SCHED_5MS = 5, SCHED_10MS = 10,
                SCHED_20MS = 20, SCHED_50MS = 50, SCHED_100MS = 100,
-               SCHED_200MS = 200, SCHED_500MS = 500, SCHED_1000MS = 1000 } sched_period_t;
+               SCHED_200MS = 200, SCHED_500MS = 500,
+                              SCHED_1000MS = 1000 } sched_period_t;
 
 /*==============================================================================
  * 必须在 stm32f4xx_it.c 里加（本文件不能改那个文件）：

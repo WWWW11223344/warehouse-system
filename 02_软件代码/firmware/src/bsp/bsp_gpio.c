@@ -73,11 +73,16 @@ int bsp_gpio_init(void)
      *   如果 MOS 是低电平导通，风扇就会"抖一转"；蜂鸣器还可能"嘀"一声。
      *   先写 ODR 的话，从输入切到输出的瞬间引脚直接就是安全值，没有毛刺。
      *========================================================================*/
-    write_level(BSP_LED_RUN_PORT,   BSP_LED_RUN_PIN,   level_of(0U, BSP_LED_ACTIVE_HIGH));
-    write_level(BSP_LED_FAULT_PORT, BSP_LED_FAULT_PIN, level_of(0U, BSP_LED_ACTIVE_HIGH));
-    write_level(BSP_PWR_OUT_PORT,   BSP_PWR_OUT_PIN,   level_of(0U, BSP_PWR_OUT_ACTIVE_HIGH));
-    write_level(BSP_BUZZER_PORT,    BSP_BUZZER_PIN,    level_of(0U, BSP_BUZZER_ACTIVE_HIGH));
-    write_level(BSP_RS485_DE_PORT,  BSP_RS485_DE_PIN,  level_of(0U, BSP_RS485_DE_ACTIVE_HIGH));
+    write_level(BSP_LED_RUN_PORT, BSP_LED_RUN_PIN,
+        level_of(0U, BSP_LED_ACTIVE_HIGH));
+    write_level(BSP_LED_FAULT_PORT, BSP_LED_FAULT_PIN,
+        level_of(0U, BSP_LED_ACTIVE_HIGH));
+    write_level(BSP_PWR_OUT_PORT, BSP_PWR_OUT_PIN,
+        level_of(0U, BSP_PWR_OUT_ACTIVE_HIGH));
+    write_level(BSP_BUZZER_PORT, BSP_BUZZER_PIN,
+        level_of(0U, BSP_BUZZER_ACTIVE_HIGH));
+    write_level(BSP_RS485_DE_PORT, BSP_RS485_DE_PIN,
+        level_of(0U, BSP_RS485_DE_ACTIVE_HIGH));
 
     /* 推挽输出，50MHz（这几个脚都不需要更快） */
     gpio.GPIO_Mode  = GPIO_Mode_OUT;
@@ -128,22 +133,24 @@ uint8_t bsp_gpio_is_ready(void)
  *==============================================================================*/
 void bsp_gpio_led_set(bsp_led_id_t id, uint8_t on)
 {
-    uint8_t v = (on != 0U) ? 1U : 0U;
+    uint8_t level = (on != 0U) ? 1U : 0U;
     //枚举类型可能是有符号的，要进行强制类型转换
     if ((uint32_t)id >= (uint32_t)BSP_LED_COUNT)
     {
         return;
     }
     //记录状态
-    s_led_on[id] = v;
+    s_led_on[id] = level;
 
     if (id == BSP_LED_RUN)
     {
-        write_level(BSP_LED_RUN_PORT, BSP_LED_RUN_PIN, level_of(v, BSP_LED_ACTIVE_HIGH));
+        write_level(BSP_LED_RUN_PORT, BSP_LED_RUN_PIN,
+            level_of(level, BSP_LED_ACTIVE_HIGH));
     }
     else
     {
-        write_level(BSP_LED_FAULT_PORT, BSP_LED_FAULT_PIN, level_of(v, BSP_LED_ACTIVE_HIGH));
+        write_level(BSP_LED_FAULT_PORT, BSP_LED_FAULT_PIN,
+            level_of(level, BSP_LED_ACTIVE_HIGH));
     }
 }
 

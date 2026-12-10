@@ -147,15 +147,15 @@ ota_status_t ota_apply(param_t *p)
 
     for (off = 0U; off < hdr.length; off += OTA_CHUNK)
     {
-        uint32_t n = hdr.length - off;
+        uint32_t nbytes = hdr.length - off;
 
-        if (n > OTA_CHUNK)
+        if (nbytes > OTA_CHUNK)
         {
-            n = OTA_CHUNK;
+            nbytes = OTA_CHUNK;
         }
 
-        bsp_flash_read(ADDR_APP_B + FW_HEADER_SIZE + off, buf, n);
-        if (bsp_flash_write(ADDR_APP_A + off, buf, n) != 0)
+        bsp_flash_read(ADDR_APP_B + FW_HEADER_SIZE + off, buf, nbytes);
+        if (bsp_flash_write(ADDR_APP_A + off, buf, nbytes) != 0)
         {
             printf("[ota] ¡ï Ð´ÈëÊ§°Ü£¬Æ«ÒÆ %lu\r\n", (unsigned long)off);
             return OTA_ERR_WRITE;

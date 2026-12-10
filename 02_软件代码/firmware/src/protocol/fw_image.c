@@ -31,7 +31,8 @@
 
 
 /* 结构体大小必须正好 32 字节 */
-typedef char fw_header_size_assert[(sizeof(fw_header_t) == FW_HEADER_SIZE) ? 1 : -1];
+typedef char fw_header_size_assert[
+    (sizeof(fw_header_t) == FW_HEADER_SIZE) ? 1 : -1];
 
 
 const char *fw_status_str(fw_status_t st)
@@ -104,15 +105,15 @@ fw_status_t fw_verify(uint32_t base_addr,
     crc = crc32_begin();
     for (off = 0U; off < hdr.length; off += FW_CRC_CHUNK)
     {
-        uint32_t n = hdr.length - off;
+        uint32_t nbytes = hdr.length - off;
 
-        if (n > FW_CRC_CHUNK)
+        if (nbytes > FW_CRC_CHUNK)
         {
-            n = FW_CRC_CHUNK;
+            nbytes = FW_CRC_CHUNK;
         }
 
-        bsp_flash_read(base_addr + FW_HEADER_SIZE + off, buf, n);
-        crc = crc32_update(crc, buf, n);
+        bsp_flash_read(base_addr + FW_HEADER_SIZE + off, buf, nbytes);
+        crc = crc32_update(crc, buf, nbytes);
     }
     crc = crc32_end(crc);
 
@@ -136,14 +137,14 @@ uint32_t fw_crc_region(uint32_t addr, uint32_t len)
 
     for (off = 0U; off < len; off += FW_CRC_CHUNK)
     {
-        uint32_t n = len - off;
+        uint32_t nbytes = len - off;
 
-        if (n > FW_CRC_CHUNK)
+        if (nbytes > FW_CRC_CHUNK)
         {
-            n = FW_CRC_CHUNK;
+            nbytes = FW_CRC_CHUNK;
         }
-        bsp_flash_read(addr + off, buf, n);
-        crc = crc32_update(crc, buf, n);
+        bsp_flash_read(addr + off, buf, nbytes);
+        crc = crc32_update(crc, buf, nbytes);
     }
     return crc32_end(crc);
 }

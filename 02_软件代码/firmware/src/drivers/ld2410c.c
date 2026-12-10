@@ -51,7 +51,8 @@ int ld2410c_init(ld2410c_t *dev)
     dev->raw_level          = bsp_gpio_ld_out_read();
     dev->stable_level       = dev->raw_level;
     dev->pending_level      = dev->raw_level;
-    dev->presence           = (dev->raw_level == (uint8_t)LD2410C_OUT_ACTIVE_HIGH) ? 1U : 0U;
+    dev->presence = (dev->raw_level == (uint8_t)LD2410C_OUT_ACTIVE_HIGH)
+        ? 1U : 0U;
 
     dev->pending_since_ms   = 0U;
     dev->stable_since_ms    = 0U;
@@ -271,7 +272,7 @@ int ld2410c_uart_bind(ld2410c_t *dev, ring_buffer_t *rx_ring)
 int ld2410c_uart_poll(ld2410c_t *dev, uint32_t now_ms)
 {
     uint8_t scratch[LD2410C_SCRATCH_LEN];
-    uint32_t n;
+    uint32_t nbytes;
     uint32_t guard = 0U;
 
     (void)now_ms;
@@ -286,12 +287,13 @@ int ld2410c_uart_poll(ld2410c_t *dev, uint32_t now_ms)
      * 然后上层的"接收溢出"会报成传感器故障 —— 那是假故障。 */
     while (guard < LD2410C_DRAIN_ROUNDS)
     {
-        n = bsp_uart_read(BSP_UART_SENSOR, scratch, (uint32_t)sizeof(scratch));
-        if (n == 0U)
+        nbytes = bsp_uart_read(BSP_UART_SENSOR, scratch,
+            (uint32_t)sizeof(scratch));
+        if (nbytes == 0U)
         {
             break;
         }
-        dev->uart_dropped += n;
+        dev->uart_dropped += nbytes;
         guard++;
     }
 

@@ -38,8 +38,9 @@ BaseType_t ipc_init(void)
     g_regmap_mutex = xSemaphoreCreateMutex();
     g_rs485_mutex  = xSemaphoreCreateMutex();
 
-    if ((g_q_snapshot == NULL) || (g_q_command == NULL) || (g_q_event == NULL) ||
-        (g_regmap_mutex == NULL) || (g_rs485_mutex == NULL))
+    if ((g_q_snapshot == NULL) || (g_q_command == NULL)
+        || (g_q_event == NULL) || (g_regmap_mutex == NULL)
+        || (g_rs485_mutex == NULL))
     {
         return pdFAIL;
     }

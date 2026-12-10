@@ -69,7 +69,8 @@ typedef enum
 void ota_client_init(void);
 
 /* 0x41：开始。total_len 不含 32 字节固件头 */
-int ota_client_begin(uint32_t total_len, uint32_t expect_crc32, uint32_t version);
+int ota_client_begin(uint32_t total_len, uint32_t expect_crc32,
+                     uint32_t version);
 
 /* 0x42：写一片。next_offset 传出下一片应该用的偏移 */
 int ota_client_data(uint32_t offset, const uint8_t *data, uint8_t len,

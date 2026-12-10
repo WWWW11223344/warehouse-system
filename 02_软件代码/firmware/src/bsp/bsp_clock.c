@@ -252,7 +252,8 @@ int bsp_clock_init(void)
 
     loops = 0U;
         //判断是否上锁与超时
-    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < PLL_READY_TIMEOUT_LOOPS))
+    while (((RCC->CR & RCC_CR_PLLRDY) == 0U)
+        && (loops < PLL_READY_TIMEOUT_LOOPS))
     {
         loops++;
     }
@@ -273,7 +274,8 @@ int bsp_clock_init(void)
 
     /* 等 SWS 字段确认切换成功（0x08 = PLL 作为系统时钟） */
     loops = 0U;
-    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < PLL_READY_TIMEOUT_LOOPS))
+    while ((RCC_GetSYSCLKSource() != 0x08U)
+        && (loops < PLL_READY_TIMEOUT_LOOPS))
     {
         loops++;
     }

@@ -159,7 +159,8 @@ static void task_modbus(uint32_t now_ms)
 
     /* ② 切出完整帧 -> 交给从站状态机 -> 有响应就发出去 */
     size_t flen = 0U;
-    while (frame_parser_next(&s_parser, rx_frame, sizeof(rx_frame), &flen) == FP_OK)
+    while (frame_parser_next(&s_parser, rx_frame, sizeof(rx_frame),
+        &flen) == FP_OK)
     {
         slave_action_t act = modbus_slave_handle(rx_frame, flen,
                                                  tx_frame, sizeof(tx_frame),
@@ -167,7 +168,8 @@ static void task_modbus(uint32_t now_ms)
         if (act == RESPOND && tx_len > 0U)
         {
             /* 内部会等 TC 再切回接收 —— 见 bsp_rs485.c */
-            (void)bsp_rs485_send(tx_frame, (uint32_t)tx_len, APP_RS485_TX_TIMEOUT_MS);
+            (void)bsp_rs485_send(tx_frame, (uint32_t)tx_len,
+                APP_RS485_TX_TIMEOUT_MS);
 
             /* ★ OTA 0x43 成功后：应答已发出，现在才复位。
              *   顺序不能反 —— 详见 ota_client.h 里 take_reset 的说明。 */
@@ -187,7 +189,8 @@ static void task_modbus(uint32_t now_ms)
      *     主站的 8 字节帧要传 8.3ms，和 10ms 周期同量级，
      *     结果每次攒到的字节都不够一帧就被清掉，永远解析不出帧。
      *     这就是"WS231 能应答、STM32 不应答"的根因。 */
-    if ((s_rx_seen != 0U) && ((uint32_t)(now_ms - s_last_rx_ms) >= APP_RX_IDLE_RESET_MS))
+    if ((s_rx_seen != 0U)
+        && ((uint32_t)(now_ms - s_last_rx_ms) >= APP_RX_IDLE_RESET_MS))
     {
         (void)frame_parser_timeout(&s_parser);
         s_rx_seen = 0U;

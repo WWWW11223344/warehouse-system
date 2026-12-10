@@ -79,7 +79,8 @@ void ota_client_get(uint8_t *state, uint32_t *total_len, uint32_t *written)
 }
 
 
-int ota_client_begin(uint32_t total_len, uint32_t expect_crc32, uint32_t version)
+int ota_client_begin(uint32_t total_len, uint32_t expect_crc32,
+    uint32_t version)
 {
     fw_header_t hdr;
 

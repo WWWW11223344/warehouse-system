@@ -53,8 +53,8 @@ static void build_exception(uint8_t addr, uint8_t fc, uint8_t exc_code,
 /*==============================================================================
  * 功能码 0x03 / 0x04：读保持寄存器 / 读输入寄存器
  *==============================================================================*/
-static slave_action_t handle_read_regs(const uint8_t *rx,
-                                       uint8_t *out, size_t out_cap, size_t *out_len)
+static slave_action_t handle_read_regs(const uint8_t *rx, uint8_t *out,
+    size_t out_cap, size_t *out_len)
 {
     uint8_t  addr  = rx[0];
     uint8_t  fc    = rx[1];
@@ -84,7 +84,8 @@ static slave_action_t handle_read_regs(const uint8_t *rx,
     if (start >= REG_MAP_COUNT ||
         (uint32_t)start + (uint32_t)count > REG_MAP_COUNT)
         {
-        build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR, out, out_len);
+        build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR,
+            out, out_len);
         return RESPOND;
     }
 
@@ -96,16 +97,17 @@ static slave_action_t handle_read_regs(const uint8_t *rx,
     /* ---- 逐寄存器取值（大端写入）---- */
     for (uint16_t i = 0U; i < count; i++)
     {
-        uint16_t v = 0U;
-        if (reg_map_read((uint16_t)(start + i), &v) != 0)
+        uint16_t val = 0U;
+        if (reg_map_read((uint16_t)(start + i), &val) != 0)
         {
             /* 理论上不会走到（上面已检查过范围），兜底 */
-            build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR, out, out_len);
+            build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR,
+                out, out_len);
             return RESPOND;
         }
         uint16_t idx = (uint16_t)(3U + i * 2U);
-        out[idx]      = (uint8_t)(v >> 8);      /* 高字节在前 */
-        out[idx + 1U] = (uint8_t)(v & 0xFFU);
+        out[idx]      = (uint8_t)(val >> 8);      /* 高字节在前 */
+        out[idx + 1U] = (uint8_t)(val & 0xFFU);
     }
 
     /* ---- 追加 CRC ---- */
@@ -121,8 +123,8 @@ static slave_action_t handle_read_regs(const uint8_t *rx,
  * 【重要】响应帧 = 原样回显请求帧（除了 CRC 要重算，但因为内容相同，
  *        重算出来的 CRC 也相同）。主站靠这个确认写入成功。
  *==============================================================================*/
-static slave_action_t handle_write_single(const uint8_t *rx,
-                                          uint8_t *out, size_t out_cap, size_t *out_len)
+static slave_action_t handle_write_single(const uint8_t *rx, uint8_t *out,
+    size_t out_cap, size_t *out_len)
 {
     uint8_t  addr = rx[0];
     uint8_t  fc   = rx[1];
@@ -142,13 +144,15 @@ static slave_action_t handle_write_single(const uint8_t *rx,
     {
         /* 地址越界 或 值非法 → 异常码 0x02 / 0x03
          * 这里统一按"地址非法"处理（reg_map 内部对值也做了校验） */
-        build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR, out, out_len);
+        build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR,
+            out, out_len);
         return RESPOND;
     }
     if (ret == -2)
     {
         /* 只读寄存器 */
-        build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR, out, out_len);
+        build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR,
+            out, out_len);
         return RESPOND;
     }
 
@@ -171,8 +175,8 @@ static slave_action_t handle_write_single(const uint8_t *rx,
  * 响应格式（只回显起始和数量）：
  *   地址(1) + 0x10(1) + 起始(2) + 数量(2) + CRC(2) = 8 字节
  *==============================================================================*/
-static slave_action_t handle_write_multiple(const uint8_t *rx, size_t rx_len,
-                                            uint8_t *out, size_t out_cap, size_t *out_len)
+static slave_action_t handle_write_multiple(const uint8_t *rx,
+    size_t rx_len, uint8_t *out, size_t out_cap, size_t *out_len)
 {
     uint8_t  addr  = rx[0];
     uint8_t  fc    = rx[1];
@@ -201,7 +205,8 @@ static slave_action_t handle_write_multiple(const uint8_t *rx, size_t rx_len,
     if (start >= REG_MAP_COUNT ||
         (uint32_t)start + (uint32_t)count > REG_MAP_COUNT)
     {
-        build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR, out, out_len);
+        build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR,
+            out, out_len);
         return RESPOND;
     }
     /* ---- 响应缓冲（固定 8 字节）---- */
@@ -218,10 +223,11 @@ static slave_action_t handle_write_multiple(const uint8_t *rx, size_t rx_len,
     for (uint16_t i = 0U; i < count; i++)
     {
         uint16_t idx = (uint16_t)(7U + i * 2U);
-        uint16_t v   = (uint16_t)(((uint16_t)rx[idx] << 8) | rx[idx + 1U]);
-        if (reg_map_write((uint16_t)(start + i), v) != 0)
+        uint16_t val   = (uint16_t)(((uint16_t)rx[idx] << 8) | rx[idx + 1U]);
+        if (reg_map_write((uint16_t)(start + i), val) != 0)
         {
-            build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR, out, out_len);
+            build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR,
+                out, out_len);
             return RESPOND;
         }
     }
@@ -329,7 +335,8 @@ static slave_action_t handle_ota(const uint8_t *rx, size_t rx_len,
     case OTA_FC_BEGIN:
         if (rx_len != OTA_BEGIN_REQ_LEN)
         {
-            build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_DATA_VALUE, out, out_len);
+            build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_DATA_VALUE,
+                out, out_len);
             return RESPOND;
         }
         v1 = ota_be32_get(rx + 2);      /* total_len */
@@ -375,7 +382,8 @@ static slave_action_t handle_ota(const uint8_t *rx, size_t rx_len,
     case OTA_FC_END:
         if (rx_len != OTA_END_REQ_LEN)
         {
-            build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_DATA_VALUE, out, out_len);
+            build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_DATA_VALUE,
+                out, out_len);
             return RESPOND;
         }
         v1 = 0U;
@@ -391,7 +399,8 @@ static slave_action_t handle_ota(const uint8_t *rx, size_t rx_len,
     case OTA_FC_QUERY:
         if (rx_len != OTA_QUERY_REQ_LEN)
         {
-            build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_DATA_VALUE, out, out_len);
+            build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_DATA_VALUE,
+                out, out_len);
             return RESPOND;
         }
         {
@@ -413,7 +422,8 @@ static slave_action_t handle_ota(const uint8_t *rx, size_t rx_len,
         break;
     }
 
-    build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_FUNCTION, out, out_len);
+    build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_FUNCTION,
+        out, out_len);
     return RESPOND;
 }
 
@@ -468,7 +478,8 @@ slave_action_t modbus_slave_handle(const uint8_t *rx, size_t rx_len,
         /* 请求帧固定 8 字节 */
         if (rx_len != MODBUS_READ_REQ_LEN)
         {
-            build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_DATA_VALUE, out, out_len);
+            build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_DATA_VALUE,
+                out, out_len);
             s_stats.frames_answered++;
             return RESPOND;
         }
@@ -478,7 +489,8 @@ slave_action_t modbus_slave_handle(const uint8_t *rx, size_t rx_len,
     case MODBUS_FC_WRITE_SINGLE_REG:       /* 0x06 */
         if (rx_len != MODBUS_WRITE_SINGLE_REQ_LEN)
         {
-            build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_DATA_VALUE, out, out_len);
+            build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_DATA_VALUE,
+                out, out_len);
             s_stats.frames_answered++;
             return RESPOND;
         }
@@ -503,7 +515,8 @@ slave_action_t modbus_slave_handle(const uint8_t *rx, size_t rx_len,
         /* ---- 不支持的功能码 ----
          * 这个要【回异常】（异常码 0x01），因为帧本身是完整的，
          * 只是功能不支持 —— 主站需要知道原因。 */
-        build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_FUNCTION, out, out_len);
+        build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_FUNCTION,
+            out, out_len);
         s_stats.frames_answered++;
         return RESPOND;
     }

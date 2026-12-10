@@ -62,7 +62,8 @@
  * 包成函数是为了以后改 tick 频率时不用满世界找。 */
 static uint32_t now_ms_from_ticks(TickType_t t)
 {
-    return (uint32_t)(((uint64_t)t * APP_MS_PER_SEC) / (uint64_t)configTICK_RATE_HZ);
+    return (uint32_t)(((uint64_t)t * APP_MS_PER_SEC)
+        / (uint64_t)configTICK_RATE_HZ);
 }
 
 
@@ -123,13 +124,13 @@ void task_modbus(void *arg)
         /* ---- 1 串口字节 -> 分帧器 ---- */
         for (;;)
         {
-            uint32_t n = bsp_rs485_recv(chunk, (uint32_t)sizeof(chunk));
+            uint32_t nbytes = bsp_rs485_recv(chunk, (uint32_t)sizeof(chunk));
 
-            if (n == 0U)
+            if (nbytes == 0U)
             {
                 break;
             }
-            (void)frame_parser_feed(&parser, chunk, (size_t)n);
+            (void)frame_parser_feed(&parser, chunk, (size_t)nbytes);
             idle_ms = 0U;
         }
 
@@ -139,7 +140,8 @@ void task_modbus(void *arg)
             size_t         flen = 0U;
             slave_action_t act;
 
-            if (frame_parser_next(&parser, rx_frame, sizeof(rx_frame), &flen) != FP_OK)
+            if (frame_parser_next(&parser, rx_frame, sizeof(rx_frame),
+                &flen) != FP_OK)
             {
                 break;
             }
@@ -163,7 +165,8 @@ void task_modbus(void *arg)
 
             if ((act == RESPOND) && (tx_len > 0U))
             {
-                (void)bsp_rs485_send(tx_frame, (uint32_t)tx_len, APP_RS485_TX_TIMEOUT_MS);
+                (void)bsp_rs485_send(tx_frame, (uint32_t)tx_len,
+                    APP_RS485_TX_TIMEOUT_MS);
 
                 /*--------------------------------------------------------------
                  * ★ OTA 0x43 成功后：响应【已经发出去了】，现在才允许复位。
@@ -407,7 +410,8 @@ void task_report(void *arg)
                (unsigned long)mst.exceptions_sent);
 
         /* 栈水位单位是"字"。低于 40 字（160 字节）就该加大 STACK_xxx */
-        printf("           堆余 %lu B | 栈余(字) mod=%lu ctl=%lu sen=%lu hlt=%lu rpt=%lu\r\n",
+        printf("           堆余 %lu B | 栈余(字) mod=%lu ctl=%lu sen=%lu "
+               "hlt=%lu rpt=%lu\r\n",
                (unsigned long)xPortGetFreeHeapSize(),
                (unsigned long)stack_free_words(s_h_modbus),
                (unsigned long)stack_free_words(s_h_control),
@@ -425,31 +429,36 @@ BaseType_t tasks_create_all(void)
 {
     BaseType_t ret;
 
-    ret = xTaskCreate(task_modbus,  "modbus",  STACK_MODBUS,  NULL, PRIO_MODBUS,  &s_h_modbus);
+    ret = xTaskCreate(task_modbus, "modbus", STACK_MODBUS, NULL,
+        PRIO_MODBUS, &s_h_modbus);
     if (ret != pdPASS)
     {
         return pdFAIL;
     }
 
-    ret = xTaskCreate(task_control, "control", STACK_CONTROL, NULL, PRIO_CONTROL, &s_h_control);
+    ret = xTaskCreate(task_control, "control", STACK_CONTROL, NULL,
+        PRIO_CONTROL, &s_h_control);
     if (ret != pdPASS)
     {
         return pdFAIL;
     }
 
-    ret = xTaskCreate(task_sensor,  "sensor",  STACK_SENSOR,  NULL, PRIO_SENSOR,  &s_h_sensor);
+    ret = xTaskCreate(task_sensor, "sensor", STACK_SENSOR, NULL,
+        PRIO_SENSOR, &s_h_sensor);
     if (ret != pdPASS)
     {
         return pdFAIL;
     }
 
-    ret = xTaskCreate(task_health,  "health",  STACK_HEALTH,  NULL, PRIO_HEALTH,  &s_h_health);
+    ret = xTaskCreate(task_health, "health", STACK_HEALTH, NULL,
+        PRIO_HEALTH, &s_h_health);
     if (ret != pdPASS)
     {
         return pdFAIL;
     }
 
-    ret = xTaskCreate(task_report,  "report",  STACK_REPORT,  NULL, PRIO_REPORT,  NULL);
+    ret = xTaskCreate(task_report, "report", STACK_REPORT, NULL,
+        PRIO_REPORT, NULL);
     if (ret != pdPASS)
     {
         return pdFAIL;

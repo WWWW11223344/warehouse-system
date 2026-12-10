@@ -56,14 +56,14 @@ int Delay_Init(void)
     DWT->CTRL  |= DWT_CTRL_CYCCNTENA_Msk;
 
     /* 验证计数器真的在跑（读两次看有没有变化） */
-    uint32_t a = DWT->CYCCNT;
+    uint32_t cnt_a = DWT->CYCCNT;
     for (volatile uint32_t i = 0U; i < TICK_DWT_PROBE_LOOPS; i++)
     {
         __NOP();
     }
-    uint32_t b = DWT->CYCCNT;
+    uint32_t cnt_b = DWT->CYCCNT;
 
-    if (a == b)
+    if (cnt_a == cnt_b)
     {
         s_dwt_ready = 0U;
         return -1;

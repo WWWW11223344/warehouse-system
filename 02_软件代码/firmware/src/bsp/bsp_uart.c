@@ -220,7 +220,8 @@ static uint32_t dwt_budget(uint32_t timeout_ms)
 
 
 /* 等 SR 里某个标志置位。超时返回 BSP_UART_ERR_TIMEOUT */
-static int uart_wait_flag(USART_TypeDef *inst, uint16_t flag, uint32_t timeout_ms)
+static int uart_wait_flag(USART_TypeDef *inst, uint16_t flag,
+    uint32_t timeout_ms)
 {
     uint32_t budget = dwt_budget(timeout_ms);
     uint32_t loops  = 0U;
@@ -395,7 +396,8 @@ int bsp_uart_write(bsp_uart_port_t port, const uint8_t *data, uint32_t len,
     for (i = 0U; i < len; i++)
     {
         /* TXE=1 表示 DR 空了，可以放下一个字节 */
-        if (uart_wait_flag(u->instance, USART_FLAG_TXE, timeout_ms) != BSP_UART_OK)
+        if (uart_wait_flag(u->instance, USART_FLAG_TXE, timeout_ms)
+            != BSP_UART_OK)
         {
             u->error_count++;
             u->consecutive_errors++;
@@ -451,18 +453,19 @@ int bsp_uart_wait_tx_complete(bsp_uart_port_t port, uint32_t timeout_ms)
 uint32_t bsp_uart_read(bsp_uart_port_t port, uint8_t *buf, uint32_t max_len)
 {
     bsp_uart_t *u = bsp_uart_get(port);
-    uint32_t n = 0U;
+    uint32_t nbytes = 0U;
 
     if ((u == NULL) || (buf == NULL))
     {
         return 0U;
     }
 
-    while ((n < max_len) && (ring_get(&u->rx_ring, &buf[n]) == RING_OK))
+    while ((nbytes < max_len)
+        && (ring_get(&u->rx_ring, &buf[nbytes]) == RING_OK))
     {
-        n++;
+        nbytes++;
     }
-    return n;
+    return nbytes;
 }
 
 
@@ -727,7 +730,8 @@ void USART3_IRQHandler(void)
 int fputc(int ch, FILE *f)
 {
     (void)f;
-    (void)bsp_uart_write_byte(BSP_UART_DEBUG, (uint8_t)ch, BSP_UART_PRINTF_TIMEOUT_MS);
+    (void)bsp_uart_write_byte(BSP_UART_DEBUG, (uint8_t)ch,
+        BSP_UART_PRINTF_TIMEOUT_MS);
     return ch;
 }
 

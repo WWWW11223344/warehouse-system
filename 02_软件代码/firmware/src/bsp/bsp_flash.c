@@ -33,7 +33,8 @@
 
 
 /* 结构体大小必须正好 64 字节，否则 crc 覆盖范围会变（编译期就能查出来） */
-typedef char param_size_assert[(sizeof(param_t) == PARAM_T_EXPECT_SIZE) ? 1 : -1];
+typedef char param_size_assert[
+    (sizeof(param_t) == PARAM_T_EXPECT_SIZE) ? 1 : -1];
 
 
 /*----------------------------------------------------------------------------*/
@@ -119,7 +120,7 @@ int bsp_flash_write(uint32_t addr, const void *buf, uint32_t len)
     words = (len + 3U) / 4U;
     for (i = 0U; i < words; i++)
     {
-        uint32_t w = FLASH_ERASED_WORD;  /* 尾部不足 4 字节补 0xFF（擦除态） */
+        uint32_t word_val = FLASH_ERASED_WORD;  /* 尾部不足 4 字节补 0xFF（擦除态） */
         uint32_t k;
 
         for (k = 0U; k < 4U; k++)
@@ -128,12 +129,12 @@ int bsp_flash_write(uint32_t addr, const void *buf, uint32_t len)
 
             if (idx < len)
             {
-                w &= ~(0xFFUL << (k * 8U));
-                w |= ((uint32_t)src[idx]) << (k * 8U);
+                word_val &= ~(0xFFUL << (k * 8U));
+                word_val |= ((uint32_t)src[idx]) << (k * 8U);
             }
         }
 
-        st = FLASH_ProgramWord(addr + i * 4U, w);
+        st = FLASH_ProgramWord(addr + i * 4U, word_val);
         if (st != FLASH_COMPLETE)
         {
             break;
@@ -232,7 +233,8 @@ int param_save(const param_t *in)
 
     tmp     = *in;
     tmp.magic = PARAM_MAGIC;
-    tmp.crc   = crc32_calc((const void *)&tmp, sizeof(param_t) - sizeof(uint32_t));
+    tmp.crc   = crc32_calc((const void *)&tmp,
+        sizeof(param_t) - sizeof(uint32_t));
 
     /* ★ 必须先整扇区擦除，否则写进去是 0 而不是目标值 */
     if (bsp_flash_erase_sector(SECTOR_PARAM) != 0)

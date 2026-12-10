@@ -181,7 +181,8 @@ uint8_t led_is_on(led_id_t id)
     {
         return 0U;
     }
-    return (uint8_t)((s_led.on_mask & (uint32_t)(1UL << (uint32_t)id)) != 0U ? 1U : 0U);
+    return (uint8_t)((s_led.on_mask & (uint32_t)(1UL << (uint32_t)id)) != 0U
+        ? 1U : 0U);
 }
 
 

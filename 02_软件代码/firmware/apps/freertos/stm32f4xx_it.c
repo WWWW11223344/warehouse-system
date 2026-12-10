@@ -148,7 +148,8 @@ void BusFault_Handler(void)
  *----------------------------------------------------------------------------*/
 void UsageFault_Handler(void)
 {
-    fault_report("UsageFault（非法指令/未对齐）", (const exception_frame_t *)__get_MSP());
+    fault_report("UsageFault（非法指令/未对齐）",
+        (const exception_frame_t *)__get_MSP());
     for (;;) { }
 }
 
