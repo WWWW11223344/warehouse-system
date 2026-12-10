@@ -44,6 +44,13 @@ SECTION_RE = re.compile(r"^-{2,}\s*(.+?)\s*-{2,}$")
 HEADER_H = """/*==============================================================================
  * config_gen.h
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : 全部可配参数的宏定义，固件侧配置的唯一来源
+ * History  : 2026-12-10  V1.0  按华为规范 2-2 补齐文件头六字段
+ *
  * ★ 本文件由 tools/scripts/gen_config.py 从 config/params.csv 自动生成，【不要手改】。
  *   要改参数请改 config/params.csv，然后重新生成：
  *       python tools/scripts/gen_config.py
