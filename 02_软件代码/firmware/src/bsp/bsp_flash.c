@@ -22,13 +22,18 @@
 #include "crc32.h"
 #include <string.h>
 
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名，不许直接写裸数字）
+ *============================================================================*/
+#define PARAM_T_EXPECT_SIZE      64U         /* param_t 必须正好 64 字节，CRC 覆盖范围依赖它 */
+
 #define FLASH_VOLTAGE_RANGE   VoltageRange_3   /* 2.7~3.6V，本项目 3.3V 供电 */
 #define WORD_ALIGN_MASK       0x3UL
 #define FLASH_ERASED_WORD     0xFFFFFFFFUL
 
 
 /* 结构体大小必须正好 64 字节，否则 crc 覆盖范围会变（编译期就能查出来） */
-typedef char param_size_assert[(sizeof(param_t) == 64U) ? 1 : -1];
+typedef char param_size_assert[(sizeof(param_t) == PARAM_T_EXPECT_SIZE) ? 1 : -1];
 
 
 /*----------------------------------------------------------------------------*/

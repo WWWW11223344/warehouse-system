@@ -1,6 +1,13 @@
 /*==============================================================================
  * bh1750.c
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : BH1750 光照传感器驱动实现（连续高分辨率，非阻塞读数）
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/src/drivers/ · 器件驱动（只管时序，不做判断）
  * 作用：BH1750 光照传感器驱动实现（连续高分辨率，非阻塞读数）
  *==============================================================================*/
@@ -39,17 +46,20 @@ static int sensor_start(bh1750_t *dev, uint32_t now_ms)
     int rc;
 
     rc = send_cmd(dev, BH1750_CMD_POWER_ON);
-    if (rc != BSP_I2C_OK) {
+    if (rc != BSP_I2C_OK)
+    {
         return rc;
     }
 
     rc = send_cmd(dev, BH1750_CMD_RESET);
-    if (rc != BSP_I2C_OK) {
+    if (rc != BSP_I2C_OK)
+    {
         return rc;
     }
 
     rc = send_cmd(dev, BH1750_CMD_CONT_H_RES);
-    if (rc != BSP_I2C_OK) {
+    if (rc != BSP_I2C_OK)
+    {
         return rc;
     }
 
@@ -73,8 +83,10 @@ static void on_error(bh1750_t *dev, uint32_t now_ms, int err)
     dev->consecutive_errors++;
     dev->valid = 0U;
 
-    if ((dev->consecutive_errors % BH1750_RECOVER_AFTER_ERRORS) == 0U) {
-        if (sensor_start(dev, now_ms) == BSP_I2C_OK) {
+    if ((dev->consecutive_errors % BH1750_RECOVER_AFTER_ERRORS) == 0U)
+    {
+        if (sensor_start(dev, now_ms) == BSP_I2C_OK)
+        {
             dev->recover_count++;
         }
     }
@@ -94,14 +106,16 @@ static int read_now(bh1750_t *dev, uint32_t now_ms)
      *   START + 地址+读 + 读 2 字节 + STOP。
      *   多发一个字节它会不认，读回来是 0xFFFF。 */
     rc = bsp_i2c_read_direct(dev->addr, buf, 2U);
-    if (rc != BSP_I2C_OK) {
+    if (rc != BSP_I2C_OK)
+    {
         on_error(dev, now_ms, rc);
         return BH1750_ERR_I2C;
     }
 
     dev->raw = (uint16_t)(((uint16_t)buf[0] << 8) | (uint16_t)buf[1]);
 
-    if (dev->raw == BH1750_RAW_OVERFLOW) {
+    if (dev->raw == BH1750_RAW_OVERFLOW)
+    {
         on_error(dev, now_ms, BH1750_ERR_DATA);
         return BH1750_ERR_DATA;
     }
@@ -146,10 +160,12 @@ int bh1750_init(bh1750_t *dev)
 {
     int rc;
 
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return BH1750_ERR_PARAM;
     }
-    if (bsp_i2c_is_ready() == 0) {
+    if (bsp_i2c_is_ready() == 0)
+    {
         return BH1750_ERR_STATE;        /* 先跑 bsp_i2c_init() */
     }
 
@@ -170,7 +186,8 @@ int bh1750_init(bh1750_t *dev)
     dev->last_error         = 0;
 
     rc = sensor_start(dev, 0U);
-    if (rc != BSP_I2C_OK) {
+    if (rc != BSP_I2C_OK)
+    {
         /* 器件不在：照样"就绪"，把故障交给上层（valid=0 + 连续错误计数） */
         dev->consecutive_errors = 1U;
         dev->error_count        = 1U;
@@ -184,14 +201,17 @@ int bh1750_init(bh1750_t *dev)
 
 int bh1750_trigger(bh1750_t *dev, uint32_t now_ms)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return BH1750_ERR_PARAM;
     }
-    if (dev->initialized == 0U) {
+    if (dev->initialized == 0U)
+    {
         return BH1750_ERR_STATE;
     }
 
-    if (sensor_start(dev, now_ms) != BSP_I2C_OK) {
+    if (sensor_start(dev, now_ms) != BSP_I2C_OK)
+    {
         return BH1750_ERR_I2C;
     }
     return BH1750_OK;
@@ -203,16 +223,20 @@ int bh1750_trigger(bh1750_t *dev, uint32_t now_ms)
  *==============================================================================*/
 int bh1750_poll(bh1750_t *dev, uint32_t now_ms)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return BH1750_ERR_PARAM;
     }
-    if (dev->initialized == 0U) {
+    if (dev->initialized == 0U)
+    {
         return BH1750_ERR_STATE;
     }
 
-    if (dev->state == (uint8_t)BH1750_STATE_SETTLING) {
+    if (dev->state == (uint8_t)BH1750_STATE_SETTLING)
+    {
         /* 用有符号差值判"到点了没"：计数器回绕时也不会算错 */
-        if ((int32_t)(now_ms - dev->ready_at_ms) < 0) {
+        if ((int32_t)(now_ms - dev->ready_at_ms) < 0)
+        {
             return BH1750_BUSY;         /* 还在等转换，先干别的去 */
         }
         dev->state = (uint8_t)BH1750_STATE_READY;
@@ -220,11 +244,13 @@ int bh1750_poll(bh1750_t *dev, uint32_t now_ms)
         return BH1750_BUSY;
     }
 
-    if (dev->state != (uint8_t)BH1750_STATE_READY) {
+    if (dev->state != (uint8_t)BH1750_STATE_READY)
+    {
         return BH1750_BUSY;
     }
 
-    if ((now_ms - dev->last_try_ms) < dev->interval_ms) {
+    if ((now_ms - dev->last_try_ms) < dev->interval_ms)
+    {
         return BH1750_BUSY;             /* 还没到下一次读的时间 */
     }
     dev->last_try_ms = now_ms;
@@ -238,10 +264,12 @@ int bh1750_poll(bh1750_t *dev, uint32_t now_ms)
  *==============================================================================*/
 int bh1750_read(bh1750_t *dev, uint16_t *lux)
 {
-    if ((dev == NULL) || (lux == NULL)) {
+    if ((dev == NULL) || (lux == NULL))
+    {
         return BH1750_ERR_PARAM;
     }
-    if (dev->valid == 0U) {
+    if (dev->valid == 0U)
+    {
         return BH1750_ERR_STATE;        /* 没有有效值，lux 里只有旧值 */
     }
 
@@ -252,7 +280,8 @@ int bh1750_read(bh1750_t *dev, uint16_t *lux)
 
 uint8_t bh1750_is_valid(const bh1750_t *dev)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return 0U;
     }
     return dev->valid;
@@ -261,7 +290,8 @@ uint8_t bh1750_is_valid(const bh1750_t *dev)
 
 uint16_t bh1750_get_lux(const bh1750_t *dev)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return 0U;
     }
     return dev->lux;
@@ -273,10 +303,12 @@ uint16_t bh1750_get_lux(const bh1750_t *dev)
  *   到底几次失败算故障（连续 3 次）由 app 层的 sensor_manager 决定。 */
 uint8_t bh1750_is_healthy(const bh1750_t *dev)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return 0U;
     }
-    if (dev->valid == 0U) {
+    if (dev->valid == 0U)
+    {
         return 0U;
     }
     return (dev->consecutive_errors < BH1750_HEALTHY_MAX_CONSEC) ? 1U : 0U;

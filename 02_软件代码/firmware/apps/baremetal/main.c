@@ -47,6 +47,17 @@
 #include <stdio.h>
 #include <stddef.h>
 
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名，不许直接写裸数字）
+ *============================================================================*/
+#define APP_RX_CHUNK_MAX         64U         /* 一次从接收缓冲搬出的最大字节数 */
+#define APP_RS485_TX_TIMEOUT_MS  100U        /* RS485 单帧发送超时 */
+#define APP_OTA_RESET_DELAY_MS   50U         /* OTA 受理后等响应发完再复位的延时 */
+#define APP_RX_IDLE_RESET_MS     100U        /* 超过这么久没收到字节就重置帧解析 */
+#define APP_PRINT_PERIOD_MS      250U        /* 状态打印周期 */
+#define APP_RS485_BAUD           9600U       /* RS485 总线默认波特率 */
+#define APP_MS_PER_SEC           1000U       /* 每秒毫秒数，用于 1ms SysTick */
+
 
 /*==============================================================================
  * 各任务的周期（与各模块的 *_PERIOD_MS 保持一致）
@@ -126,7 +137,7 @@ static void task_modbus(uint32_t now_ms)
 
     uint8_t rx_frame[MODBUS_MAX_ADU_LENGTH];
     uint8_t tx_frame[MODBUS_MAX_ADU_LENGTH];
-    uint8_t rx_chunk[64];       /* 一次最多搬 64 字节，减少循环次数 */
+    uint8_t rx_chunk[APP_RX_CHUNK_MAX];       /* 一次最多搬 64 字节，减少循环次数 */
     size_t  tx_len = 0U;
 
 
@@ -156,14 +167,14 @@ static void task_modbus(uint32_t now_ms)
         if (act == RESPOND && tx_len > 0U)
         {
             /* 内部会等 TC 再切回接收 —— 见 bsp_rs485.c */
-            (void)bsp_rs485_send(tx_frame, (uint32_t)tx_len, 100U);
+            (void)bsp_rs485_send(tx_frame, (uint32_t)tx_len, APP_RS485_TX_TIMEOUT_MS);
 
             /* ★ OTA 0x43 成功后：应答已发出，现在才复位。
              *   顺序不能反 —— 详见 ota_client.h 里 take_reset 的说明。 */
             if (ota_client_take_reset() != 0)
             {
                 printf("[ota] 升级已受理（B 区校验通过），复位进 Bootloader 搬运\r\n");
-                Delay_ms(50U);
+                Delay_ms(APP_OTA_RESET_DELAY_MS);
                 NVIC_SystemReset();
             }
         }
@@ -176,7 +187,7 @@ static void task_modbus(uint32_t now_ms)
      *     主站的 8 字节帧要传 8.3ms，和 10ms 周期同量级，
      *     结果每次攒到的字节都不够一帧就被清掉，永远解析不出帧。
      *     这就是"WS231 能应答、STM32 不应答"的根因。 */
-    if ((s_rx_seen != 0U) && ((uint32_t)(now_ms - s_last_rx_ms) >= 100U))
+    if ((s_rx_seen != 0U) && ((uint32_t)(now_ms - s_last_rx_ms) >= APP_RX_IDLE_RESET_MS))
     {
         (void)frame_parser_timeout(&s_parser);
         s_rx_seen = 0U;
@@ -192,7 +203,7 @@ static void task_status_led(uint32_t now_ms)
     static uint32_t s_last = 0U;
     static uint8_t  s_level = 0U;
 
-    if ((uint32_t)(now_ms - s_last) < 250U)
+    if ((uint32_t)(now_ms - s_last) < APP_PRINT_PERIOD_MS)
     {
         return;
     }
@@ -442,7 +453,7 @@ int main(void)
     /* bsp_uart_init() 内部会依次初始化三个串口（含 GPIO 复用配置） */
     (void)bsp_uart_init();
     /* RS485 用 USART3，这一步会把 DE 引脚配好并置为接收态 */
-    (void)bsp_rs485_init(9600U);
+    (void)bsp_rs485_init(APP_RS485_BAUD);
 
     /*--------------------------------------------------------------------------
      * ⑤ 传感器总线与执行器输出
@@ -544,7 +555,7 @@ int main(void)
      * ★ 这一句是调度器的心跳。SysTick_Handler 里会调 sched_tick_isr()。
      *   Delay_xxx 已改用 DWT，不会和这里的周期节拍冲突。
      *------------------------------------------------------------------------*/
-    if (SysTick_Config(SystemCoreClock / 1000U) != 0U)
+    if (SysTick_Config(SystemCoreClock / APP_MS_PER_SEC) != 0U)
     {
         printf("[FATAL] SysTick 配置失败\r\n");
         for (;;) { }

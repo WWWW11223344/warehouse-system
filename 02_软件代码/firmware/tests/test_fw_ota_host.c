@@ -1,6 +1,13 @@
 /*==============================================================================
  * test_fw_ota_host.c —— 在 PC 上验证 OTA 的"镜像验收逻辑"
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : test_fw_ota_host.c —— 在 PC 上验证 OTA 的"镜像验收逻辑"
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 【为什么要这个测试】
  *   fw_verify() 是整个 OTA 的守门人：
  *     · App 收完固件后用它决定"能不能置升级标志"

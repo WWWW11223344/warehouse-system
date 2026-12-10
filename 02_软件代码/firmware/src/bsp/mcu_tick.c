@@ -30,6 +30,14 @@
 
 #include "mcu_tick.h"
 
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名，不许直接写裸数字）
+ *============================================================================*/
+#define TICK_DWT_PROBE_LOOPS     100U        /* 验证 DWT 计数器在跑时空转的次数 */
+#define TICK_HZ_PER_MHZ          1000000U    /* 每 MHz 赫兹数，用来算 1us 的周期数 */
+#define TICK_SLICE_MS            25U         /* 毫秒延时按 25ms 分片，避开 CYCCNT 回绕 */
+#define TICK_US_PER_MS           1000U       /* 每毫秒的微秒数 */
+
 
 /* DWT 是否已初始化 */
 static uint8_t s_dwt_ready = 0U;
@@ -49,7 +57,7 @@ int Delay_Init(void)
 
     /* 验证计数器真的在跑（读两次看有没有变化） */
     uint32_t a = DWT->CYCCNT;
-    for (volatile uint32_t i = 0U; i < 100U; i++)
+    for (volatile uint32_t i = 0U; i < TICK_DWT_PROBE_LOOPS; i++)
     {
         __NOP();
     }
@@ -87,7 +95,7 @@ void Delay_us(uint32_t nTime)
     }
 
     /* 1us 需要多少个 CPU 周期 */
-    uint32_t cycles_per_us = SystemCoreClock / 1000000U;
+    uint32_t cycles_per_us = SystemCoreClock / TICK_HZ_PER_MHZ;
     if (cycles_per_us == 0U)
     {
         cycles_per_us = 1U;         /* 防除零 */
@@ -112,14 +120,14 @@ void Delay_us(uint32_t nTime)
  *==============================================================================*/
 void Delay_ms(uint32_t nTime)
 {
-    while (nTime >= 25U)
+    while (nTime >= TICK_SLICE_MS)
     {
-        Delay_us(25000U);
-        nTime -= 25U;
+        Delay_us(TICK_SLICE_MS * TICK_US_PER_MS);
+        nTime -= TICK_SLICE_MS;
     }
     if (nTime > 0U)
     {
-        Delay_us(nTime * 1000U);
+        Delay_us(nTime * TICK_US_PER_MS);
     }
 }
 

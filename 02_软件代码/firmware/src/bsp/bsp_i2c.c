@@ -17,6 +17,13 @@
 #include "stm32f4xx_rcc.h"
 #include "stm32f4xx_gpio.h"
 
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名，不许直接写裸数字）
+ *============================================================================*/
+#define I2C_BIT_MSB              0x80U       /* 一个字节的最高位，逐位发送时先判它 */
+#define I2C_BIT_LSB              0x01U       /* 一个字节的最低位，逐位接收时填它 */
+#define I2C_ADDR_READ            0x01U       /* 从机地址末位为 1 表示读操作 */
+
 
 /* 半周期延时循环次数：约 2us @168MHz → SCL 约 250kHz（器件都支持 400kHz，留了余量）。
  * ★ 不用 mcu_tick 的 Delay_us：它会改写 SysTick->LOAD，把上层的 ms 时基踩坏。
@@ -154,7 +161,7 @@ static int i2c_write_byte(uint8_t byte)
 
     for (i = 0U; i < 8U; i++)
     {
-        if ((byte & 0x80U) != 0U)
+        if ((byte & I2C_BIT_MSB) != 0U)
         {
             sda_high();
         }
@@ -213,7 +220,7 @@ static int i2c_read_byte(uint8_t *out, uint8_t ack)
 
         if (sda_read() != 0U)
         {
-            byte |= 0x01U;
+            byte |= I2C_BIT_LSB;
         }
 
         scl_low();
@@ -289,7 +296,7 @@ static int i2c_transfer_once(uint8_t dev_addr, const uint8_t *w, uint32_t wlen,
             return rc;
         }
 
-        rc = i2c_write_byte((uint8_t)((dev_addr << 1) | 0x01U));
+        rc = i2c_write_byte((uint8_t)((dev_addr << 1) | I2C_ADDR_READ));
         if (rc != BSP_I2C_OK)
         {
             i2c_stop();

@@ -35,6 +35,12 @@
 
 #include "bsp_gpio.h"
 
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名，不许直接写裸数字）
+ *============================================================================*/
+#define HOOK_BLINK_LOOPS_STACK   2000000U    /* 栈溢出后闪灯节奏（空转次数） */
+#define HOOK_BLINK_LOOPS_HEAP    4000000U    /* 堆失败后闪灯节奏，比栈溢出更慢 */
+
 
 /* 栈溢出被捕获：打印任务名 + 快闪运行灯（一眼看出是哪种故障） */
 void vApplicationStackOverflowHook(TaskHandle_t xTask, char * pcTaskName)
@@ -48,7 +54,7 @@ void vApplicationStackOverflowHook(TaskHandle_t xTask, char * pcTaskName)
     for (;;)
     {
         bsp_led_toggle();
-        for (volatile uint32_t i = 0U; i < 2000000U; i++)
+        for (volatile uint32_t i = 0U; i < HOOK_BLINK_LOOPS_STACK; i++)
         {
             __NOP();
         }
@@ -65,7 +71,7 @@ void vApplicationMallocFailedHook(void)
     for (;;)
     {
         bsp_led_toggle();
-        for (volatile uint32_t i = 0U; i < 4000000U; i++)
+        for (volatile uint32_t i = 0U; i < HOOK_BLINK_LOOPS_HEAP; i++)
         {
             __NOP();
         }

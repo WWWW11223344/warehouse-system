@@ -1,6 +1,13 @@
 /*==============================================================================
  * fw_image.h
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : 校验一个 Flash 槽里的固件镜像是否完整可用
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/src/protocol/ · 固件侧协议（依赖 bsp_flash，所以不放纯协议层）
  * 作用：校验一个 Flash 槽里的固件镜像是否完整可用
  *

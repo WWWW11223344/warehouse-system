@@ -62,7 +62,6 @@ int diag_ota_main(void)
     uint8_t     buf[OTA_CHUNK];
     uint32_t    crc;
     uint32_t    off;
-    uint32_t    i;
     uint32_t    sp;
     uint32_t    pc;
 

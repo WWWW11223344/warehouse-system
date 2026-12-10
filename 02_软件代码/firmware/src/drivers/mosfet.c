@@ -1,6 +1,13 @@
 /*==============================================================================
  * mosfet.c
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : 风扇功率输出实现（开关 + 调速 + 关断时的电平回读自检）
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/src/drivers/ · 器件驱动（只管时序，不做判断）
  * 作用：风扇功率输出实现（开关 + 调速 + 关断时的电平回读自检）
  *==============================================================================*/
@@ -11,10 +18,12 @@
 
 int mosfet_init_dev(mosfet_t *dev)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return MOSFET_ERR_PARAM;
     }
-    if (bsp_pwm_is_ready() == 0) {
+    if (bsp_pwm_is_ready() == 0)
+    {
         return MOSFET_ERR_STATE;        /* 先跑 bsp_pwm_init() */
     }
 
@@ -41,30 +50,37 @@ int mosfet_set_duty_dev(mosfet_t *dev, uint8_t duty_percent)
 {
     int rc;
 
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return MOSFET_ERR_PARAM;
     }
-    if (dev->initialized == 0U) {
+    if (dev->initialized == 0U)
+    {
         return MOSFET_ERR_STATE;
     }
-    if (duty_percent > BSP_PWM_DUTY_MAX) {
+    if (duty_percent > BSP_PWM_DUTY_MAX)
+    {
         dev->error_count++;
         dev->consecutive_errors++;
         return MOSFET_ERR_RANGE;
     }
 
     rc = bsp_pwm_set_duty(duty_percent);
-    if (rc != BSP_PWM_OK) {
+    if (rc != BSP_PWM_OK)
+    {
         dev->error_count++;
         dev->consecutive_errors++;
         dev->valid = 0U;
         return (rc == BSP_PWM_ERR_RANGE) ? MOSFET_ERR_RANGE : MOSFET_ERR_STATE;
     }
 
-    if ((duty_percent > 0U) && (dev->on == 0U)) {
+    if ((duty_percent > 0U) && (dev->on == 0U))
+    {
         dev->on = 1U;
         dev->on_count++;
-    } else if ((duty_percent == 0U) && (dev->on != 0U)) {
+    }
+    else if ((duty_percent == 0U) && (dev->on != 0U))
+    {
         dev->on = 0U;
         dev->off_count++;
     }
@@ -78,7 +94,8 @@ int mosfet_set_duty_dev(mosfet_t *dev, uint8_t duty_percent)
 
 int mosfet_set_dev(mosfet_t *dev, uint8_t on)
 {
-    if (on != 0U) {
+    if (on != 0U)
+    {
         return mosfet_set_duty_dev(dev, 100U);
     }
     return mosfet_set_duty_dev(dev, 0U);
@@ -101,25 +118,30 @@ int mosfet_poll_dev(mosfet_t *dev, uint32_t now_ms)
 
     (void)now_ms;
 
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return MOSFET_ERR_PARAM;
     }
-    if (dev->initialized == 0U) {
+    if (dev->initialized == 0U)
+    {
         return MOSFET_ERR_STATE;
     }
 
     rc = bsp_pwm_poll(bsp_pwm_get(), now_ms);
-    if (rc != 0) {
+    if (rc != 0)
+    {
         dev->valid = 0U;
         dev->error_count++;
         dev->consecutive_errors++;
         return 1;
     }
 
-    if (dev->duty == 0U) {
+    if (dev->duty == 0U)
+    {
         /* 关断态应当是"非有效电平" */
         expect = (uint8_t)(1U - (uint8_t)MOSFET_ACTIVE_HIGH);
-        if (bsp_gpio_pwr_out_level() != expect) {
+        if (bsp_gpio_pwr_out_level() != expect)
+        {
             dev->mismatch_count++;
             dev->error_count++;
             dev->consecutive_errors++;
@@ -136,7 +158,8 @@ int mosfet_poll_dev(mosfet_t *dev, uint32_t now_ms)
 
 uint8_t mosfet_is_on_dev(const mosfet_t *dev)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return 0U;
     }
     return dev->on;
@@ -145,7 +168,8 @@ uint8_t mosfet_is_on_dev(const mosfet_t *dev)
 
 uint8_t mosfet_get_duty_dev(const mosfet_t *dev)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return 0U;
     }
     return dev->duty;
@@ -171,7 +195,8 @@ int mosfet_init(void)
 
 int mosfet_set(uint8_t on)
 {
-    if (s_singleton_ok == 0U) {
+    if (s_singleton_ok == 0U)
+    {
         return MOSFET_ERR_STATE;
     }
     return mosfet_set_dev(&s_singleton, on);
@@ -179,7 +204,8 @@ int mosfet_set(uint8_t on)
 
 int mosfet_set_duty(uint8_t duty_percent)
 {
-    if (s_singleton_ok == 0U) {
+    if (s_singleton_ok == 0U)
+    {
         return MOSFET_ERR_STATE;
     }
     return mosfet_set_duty_dev(&s_singleton, duty_percent);
@@ -187,7 +213,8 @@ int mosfet_set_duty(uint8_t duty_percent)
 
 int mosfet_poll(uint32_t now_ms)
 {
-    if (s_singleton_ok == 0U) {
+    if (s_singleton_ok == 0U)
+    {
         return MOSFET_ERR_STATE;
     }
     return mosfet_poll_dev(&s_singleton, now_ms);

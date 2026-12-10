@@ -43,6 +43,14 @@
 #include <stdio.h>
 #include <string.h>
 
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名，不许直接写裸数字）
+ *============================================================================*/
+#define BOOT_BEEP_SETTLE_MS      80U         /* 上电提示音之间的间隔，让两声能听出来 */
+#define BOOT_FAIL_HOLD_MS        3000U       /* 校验失败时停留 3 秒再重试，便于观察 */
+#define BOOT_TX_WAIT_MS          50U         /* 打印完等串口发完的超时 */
+#define BOOT_LOOP_DELAY_MS       1000U       /* 主循环兜底延时 */
+
 
 #define BTL_VERSION     "1.0-step5"
 
@@ -93,9 +101,9 @@ int main(void)
     for (i = 0U; i < 2U; i++)
     {
         (void)bsp_gpio_led_set(BSP_LED_RUN, 1U);
-        Delay_ms(80U);
+        Delay_ms(BOOT_BEEP_SETTLE_MS);
         (void)bsp_gpio_led_set(BSP_LED_RUN, 0U);
-        Delay_ms(80U);
+        Delay_ms(BOOT_BEEP_SETTLE_MS);
     }
 
     printf("\r\n\r\n");
@@ -205,7 +213,7 @@ int main(void)
 
         for (;;)
         {
-            Delay_ms(3000U);
+            Delay_ms(BOOT_FAIL_HOLD_MS);
             jst = jump_check(ADDR_APP_A);
             printf("[halt] 重试: %s\r\n", jump_str(jst));
             if (jst == JUMP_OK)
@@ -243,14 +251,14 @@ int main(void)
 
     /* ★ 跳转前最后一步：确保 UART 把上面的日志都发完了。
      *   跳转后 App 会重新初始化串口，没发完的字节会丢。 */
-    (void)bsp_uart_wait_tx_complete(BSP_UART_DEBUG, 50U);
+    (void)bsp_uart_wait_tx_complete(BSP_UART_DEBUG, BOOT_TX_WAIT_MS);
 
     (void)jump_to_app(ADDR_APP_A);
 
     /* 只有跳转失败才会到这里（上面已打印原因） */
     for (;;)
     {
-        Delay_ms(1000U);
+        Delay_ms(BOOT_LOOP_DELAY_MS);
         printf("[halt] 跳转失败，停在 Bootloader\r\n");
     }
 }

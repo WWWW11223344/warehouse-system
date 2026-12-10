@@ -1,6 +1,13 @@
 /*==============================================================================
  * public.h
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : 公共头文件汇总（只 include，不定义任何东西）
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/src/drivers/
  * 作用：公共头文件汇总（只 include，不定义任何东西）
  *

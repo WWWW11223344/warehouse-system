@@ -1,6 +1,13 @@
 /*==============================================================================
  * reg_map.c
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : 寄存器镜像实现
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/src/protocol/
  * 作用：寄存器镜像实现
  *
@@ -52,7 +59,7 @@ static volatile uint16_t s_seq;
  *==============================================================================*/
 void reg_map_init(void)
 {
-    for (uint16_t i = 0U; i < REG_MAP_COUNT; i++) 
+    for (uint16_t i = 0U; i < REG_MAP_COUNT; i++)
     {
         s_regs[i] = 0U;
     }
@@ -70,12 +77,12 @@ void reg_map_init(void)
  *==============================================================================*/
 int reg_map_read(uint16_t addr, uint16_t *value)
 {
-    if (value == NULL) 
+    if (value == NULL)
     {
         return -1;
     }
     /* ★ 越界检查：Modbus 主站可能问任意地址，绝不能读越界 */
-    if (addr >= REG_MAP_COUNT) 
+    if (addr >= REG_MAP_COUNT)
     {
         return -1;
     }
@@ -92,25 +99,25 @@ int reg_map_read(uint16_t addr, uint16_t *value)
 int reg_map_write(uint16_t addr, uint16_t value)
 {
     /* ---- 边界检查 ---- */
-    if (addr >= REG_MAP_COUNT) 
+    if (addr >= REG_MAP_COUNT)
     {
         return -1;
     }
     /* ---- 只读区保护 ----
      * 主站写状态寄存器没有意义，直接拒绝（返回 -2）。
      * modbus_slave 会把它翻译成异常码 0x02（地址非法）。 */
-    if (addr < REG_READONLY_END) 
+    if (addr < REG_READONLY_END)
     {
         return -2;
     }
 
     /* ---- 按寄存器分别处理 ---- */
-    switch (addr) 
+    switch (addr)
     {
 
     case REG_FAN_CMD:
         /* 只接受 0 或 1，其他值当非法（返回 -1 让上层报异常 0x03） */
-        if (value > 1U) 
+        if (value > 1U)
         {
             return -1;
         }
@@ -121,7 +128,7 @@ int reg_map_write(uint16_t addr, uint16_t value)
         break;
 
     case REG_BUZZER_CMD:
-        if (value > 1U) 
+        if (value > 1U)
         {
             return -1;
         }
@@ -132,7 +139,7 @@ int reg_map_write(uint16_t addr, uint16_t value)
 
     case REG_ALARM_RESET:
         /* 写任意非零值都算"请求复位告警" */
-        if (value != 0U) 
+        if (value != 0U)
         {
             s_alarm_reset_flag = 1U;
         }
@@ -190,11 +197,11 @@ void reg_map_commit_fan_state(uint8_t on)
     s_regs[REG_FAN_STATE] = (on != 0U) ? 1U : 0U;
 
     /* 同步更新状态寄存器里的风扇位 */
-    if (on != 0U) 
+    if (on != 0U)
     {
         s_regs[REG_STATUS] |= REG_STATUS_FAN_ON;
-    } 
-    else 
+    }
+    else
     {
         s_regs[REG_STATUS] &= (uint16_t)(~REG_STATUS_FAN_ON);
     }
@@ -212,11 +219,11 @@ void reg_map_set_fault(uint16_t fault_code)
 {
     s_regs[REG_FAULT_CODE] = fault_code;
 
-    if (fault_code != FAULT_NONE) 
+    if (fault_code != FAULT_NONE)
     {
         s_regs[REG_STATUS] |= REG_STATUS_FAULT;
-    } 
-    else 
+    }
+    else
     {
         s_regs[REG_STATUS] &= (uint16_t)(~REG_STATUS_FAULT);
     }
@@ -233,7 +240,7 @@ void reg_map_set_fault(uint16_t fault_code)
 
 int reg_map_take_fan_cmd(uint8_t *cmd)
 {
-    if (cmd == NULL || s_fan_cmd_flag == 0U) 
+    if (cmd == NULL || s_fan_cmd_flag == 0U)
     {
         return 0;
     }
@@ -244,7 +251,7 @@ int reg_map_take_fan_cmd(uint8_t *cmd)
 
 int reg_map_take_buzzer_cmd(uint8_t *cmd)
 {
-    if (cmd == NULL || s_buzzer_cmd_flag == 0U) 
+    if (cmd == NULL || s_buzzer_cmd_flag == 0U)
     {
         return 0;
     }
@@ -255,7 +262,7 @@ int reg_map_take_buzzer_cmd(uint8_t *cmd)
 
 int reg_map_take_alarm_reset(void)
 {
-    if (s_alarm_reset_flag == 0U) 
+    if (s_alarm_reset_flag == 0U)
     {
         return 0;
     }

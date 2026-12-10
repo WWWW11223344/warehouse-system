@@ -1,6 +1,13 @@
 /*==============================================================================
  * modbus_slave.h
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : Modbus RTU 从站（本机地址 = 1）
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/src/protocol/
  * 作用：Modbus RTU 从站（本机地址 = 1）
  *

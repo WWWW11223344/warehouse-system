@@ -58,6 +58,20 @@
 #include "stm32f4xx_pwr.h"
 #include "stm32f4xx_flash.h"
 
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名，不许直接写裸数字）
+ *============================================================================*/
+#define BSP_CLK_HZ_PER_MHZ       1000000U    /* 每 MHz 的赫兹数，PLLM = HSE / 此值 */
+#define BSP_CLK_PLL_N            336U        /* PLLN：VCO 输出 336MHz */
+#define BSP_CLK_HSI_HZ           16000000U   /* HSI 频率，HSE 起振失败时回退用 */
+#define BSP_CLK_SYSCLK_MIN_HZ    100000000U  /* SYSCLK 合理下限 100MHz */
+#define BSP_CLK_SYSCLK_MAX_HZ    200000000U  /* SYSCLK 合理上限 200MHz */
+#define BSP_CLK_MS_PER_SEC       1000U       /* 每秒毫秒数，用于 1ms 重装值 */
+#define BSP_CLK_VERIFY_TICKS     10U         /* 校验时等 10 次 SysTick 溢出，约 10ms */
+#define BSP_CLK_WAIT_GUARD       2000000U    /* 等 COUNTFLAG 的防死等上限 */
+#define BSP_CLK_10MS_DIV         100U        /* 10ms 是 1/100 秒 */
+#define BSP_CLK_TOL_DIV          50U         /* 允许偏差 1/50 = 2% */
+
 
 /*==============================================================================
  * 超时保护
@@ -217,8 +231,8 @@ int bsp_clock_init(void)
     if (hse_ok != 0)
     {
         RCC_PLLConfig(RCC_PLLSource_HSE,
-                      (HSE_VALUE / 1000000U),   /* PLLM = 8 -> VCO 输入 1MHz */
-                      336U,                     /* PLLN -> VCO 输出 336MHz */
+                      (HSE_VALUE / BSP_CLK_HZ_PER_MHZ),   /* PLLM = 8 -> VCO 输入 1MHz */
+                      BSP_CLK_PLL_N,                     /* PLLN -> VCO 输出 336MHz */
                       2U,                       /* PLLP -> SYSCLK 168MHz */
                       7U);                      /* PLLQ -> 48MHz */
     }
@@ -248,7 +262,7 @@ int bsp_clock_init(void)
         /* PLL 没锁上：参数有问题或硬件故障。
          * 保持 HSI 上跑，让上层至少还能打印出错信息。 */
         RCC_PLLCmd(DISABLE);
-        SystemCoreClock = 16000000U;//手动把全局系统时种赋值
+        SystemCoreClock = BSP_CLK_HSI_HZ;//手动把全局系统时种赋值
         return -2;
     }
 
@@ -266,7 +280,7 @@ int bsp_clock_init(void)
 
     if (RCC_GetSYSCLKSource() != 0x08U)
     {
-        SystemCoreClock = 16000000U;
+        SystemCoreClock = BSP_CLK_HSI_HZ;
         return -3;
     }
 
@@ -278,7 +292,8 @@ int bsp_clock_init(void)
     SystemCoreClockUpdate();
 
     /* 兜底：万一算出离谱的值，强制成目标值（bsp_clock_verify 还会再校验） */
-    if ((SystemCoreClock < 100000000U) || (SystemCoreClock > 200000000U))
+    if ((SystemCoreClock < BSP_CLK_SYSCLK_MIN_HZ)
+        || (SystemCoreClock > BSP_CLK_SYSCLK_MAX_HZ))
     {
         SystemCoreClock = BSP_TARGET_SYSCLK_HZ;
     }
@@ -325,7 +340,7 @@ int bsp_clock_verify(void)
 
     /* ---- 2. 配 SysTick 为 1ms 周期，不开中断 ---- */
     SysTick->CTRL = 0U;                                     /* 先停 */
-    SysTick->LOAD = (SystemCoreClock / 1000U) - 1U;         /* 1ms 重装值 */
+    SysTick->LOAD = (SystemCoreClock / BSP_CLK_MS_PER_SEC) - 1U;         /* 1ms 重装值 */
     SysTick->VAL  = 0U;
     SysTick->CTRL = SysTick_CTRL_CLKSOURCE_Msk |            /* 时钟源 = HCLK */
                     SysTick_CTRL_ENABLE_Msk;
@@ -335,14 +350,14 @@ int bsp_clock_verify(void)
     /* ---- 3. 等 SysTick 溢出 10 次（约 10ms） ----
      * 用 COUNTFLAG 判断（读 CTRL 会顺带清这个标志）。
      * guard 只是兜底，防止万一 SysTick 没跑起来时死等。 */
-    for (i = 0U; i < 10U; i++)
+    for (i = 0U; i < BSP_CLK_VERIFY_TICKS; i++)
     {
         uint32_t guard = 0U;
 
         while ((SysTick->CTRL & SysTick_CTRL_COUNTFLAG_Msk) == 0U)
         {
             guard++;
-            if (guard > 2000000U)
+            if (guard > BSP_CLK_WAIT_GUARD)
             {
                 break;
             }
@@ -358,7 +373,7 @@ int bsp_clock_verify(void)
 
     /* ---- 5. 判定 ---- */
     cycles = cyc_end - cyc_start;       /* 无符号减法，回绕也正确 */
-    expect = SystemCoreClock / 100U;    /* 10ms = 1/100 秒 */
+    expect = SystemCoreClock / BSP_CLK_10MS_DIV;    /* 10ms = 1/100 秒 */
 
     if (expect == 0U)
     {
@@ -367,5 +382,5 @@ int bsp_clock_verify(void)
 
     diff = (cycles > expect) ? (cycles - expect) : (expect - cycles);
 
-    return (diff <= (expect / 50U)) ? 1 : 0;    /* 2% 以内算通过 */
+    return (diff <= (expect / BSP_CLK_TOL_DIV)) ? 1 : 0;    /* 2% 以内算通过 */
 }

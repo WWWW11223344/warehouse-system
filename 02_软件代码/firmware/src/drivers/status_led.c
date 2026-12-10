@@ -1,6 +1,13 @@
 /*==============================================================================
  * status_led.c
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : 心跳闪灯 + 闪码实现（全部靠 now_ms 对时间，绝不 Delay）
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/src/drivers/ · 器件驱动（只管时序，不做判断）
  * 作用：心跳闪灯 + 闪码实现（全部靠 now_ms 对时间，绝不 Delay）
  *==============================================================================*/
@@ -12,10 +19,12 @@
 
 int status_led_init_dev(status_led_t *dev)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return STATUS_LED_ERR_PARAM;
     }
-    if (bsp_gpio_is_ready() == 0U) {
+    if (bsp_gpio_is_ready() == 0U)
+    {
         return STATUS_LED_ERR_STATE;
     }
 
@@ -50,10 +59,12 @@ int status_led_init_dev(status_led_t *dev)
  *==============================================================================*/
 static uint8_t beat_step(status_led_t *dev, uint32_t now_ms)
 {
-    if (dev->heartbeat_enabled == 0U) {
+    if (dev->heartbeat_enabled == 0U)
+    {
         return 0U;
     }
-    if ((now_ms - dev->last_beat_ms) < dev->heartbeat_ms) {
+    if ((now_ms - dev->last_beat_ms) < dev->heartbeat_ms)
+    {
         return 0U;
     }
 
@@ -74,8 +85,10 @@ static uint8_t blink_step(status_led_t *dev, uint32_t now_ms)
 {
     uint32_t elapsed = now_ms - dev->last_blink_ms;
 
-    if (dev->blink_code == 0U) {
-        if (dev->blink_level != 0U) {
+    if (dev->blink_code == 0U)
+    {
+        if (dev->blink_level != 0U)
+        {
             (void)led_off(LED_ID_FAULT);
             dev->blink_level = 0U;
             return 1U;
@@ -83,8 +96,10 @@ static uint8_t blink_step(status_led_t *dev, uint32_t now_ms)
         return 0U;
     }
 
-    if (dev->blink_rest != 0U) {
-        if (elapsed >= STATUS_LED_BLINK_GAP_MS) {
+    if (dev->blink_rest != 0U)
+    {
+        if (elapsed >= STATUS_LED_BLINK_GAP_MS)
+        {
             dev->blink_rest  = 0U;
             dev->blink_index = 0U;
             dev->last_blink_ms = now_ms;
@@ -95,9 +110,11 @@ static uint8_t blink_step(status_led_t *dev, uint32_t now_ms)
         return 0U;
     }
 
-    if (dev->blink_level != 0U) {
+    if (dev->blink_level != 0U)
+    {
         /* 亮够了 -> 灭，本组计数 +1 */
-        if (elapsed >= STATUS_LED_BLINK_ON_MS) {
+        if (elapsed >= STATUS_LED_BLINK_ON_MS)
+        {
             (void)led_off(LED_ID_FAULT);
             dev->blink_level = 0U;
             dev->blink_index++;
@@ -108,13 +125,15 @@ static uint8_t blink_step(status_led_t *dev, uint32_t now_ms)
     }
 
     /* 灭着 */
-    if (elapsed < STATUS_LED_BLINK_OFF_MS) {
+    if (elapsed < STATUS_LED_BLINK_OFF_MS)
+    {
         return 0U;
     }
 
     dev->last_blink_ms = now_ms;
 
-    if (dev->blink_index >= dev->blink_code) {
+    if (dev->blink_index >= dev->blink_code)
+    {
         dev->blink_rest = 1U;           /* 一组闪完，长歇 */
         return 1U;
     }
@@ -129,17 +148,21 @@ int status_led_poll_dev(status_led_t *dev, uint32_t now_ms)
 {
     uint8_t changed = 0U;
 
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return STATUS_LED_ERR_PARAM;
     }
-    if (dev->initialized == 0U) {
+    if (dev->initialized == 0U)
+    {
         return STATUS_LED_ERR_STATE;
     }
 
-    if (beat_step(dev, now_ms) != 0U) {
+    if (beat_step(dev, now_ms) != 0U)
+    {
         changed = 1U;
     }
-    if (blink_step(dev, now_ms) != 0U) {
+    if (blink_step(dev, now_ms) != 0U)
+    {
         changed = 1U;
     }
 
@@ -151,12 +174,14 @@ int status_led_poll_dev(status_led_t *dev, uint32_t now_ms)
 
 int status_led_set_heartbeat(status_led_t *dev, uint32_t heartbeat_ms)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return STATUS_LED_ERR_PARAM;
     }
 
     /* 太小的心跳周期会把调度周期压得没有余量，给个下限 */
-    if ((heartbeat_ms != 0U) && (heartbeat_ms < 50U)) {
+    if ((heartbeat_ms != 0U) && (heartbeat_ms < 50U))
+    {
         heartbeat_ms = 50U;
     }
 
@@ -169,7 +194,8 @@ int status_led_set_heartbeat(status_led_t *dev, uint32_t heartbeat_ms)
 
 int status_led_hold_run(status_led_t *dev, uint8_t on)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return STATUS_LED_ERR_PARAM;
     }
 
@@ -181,7 +207,8 @@ int status_led_hold_run(status_led_t *dev, uint8_t on)
 
 int status_led_set_blink_code(status_led_t *dev, uint16_t code)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return STATUS_LED_ERR_PARAM;
     }
 
@@ -191,7 +218,8 @@ int status_led_set_blink_code(status_led_t *dev, uint16_t code)
     dev->blink_rest    = 0U;
     dev->last_blink_ms = 0U;
 
-    if (code == 0U) {
+    if (code == 0U)
+    {
         (void)led_off(LED_ID_FAULT);
         dev->blink_level = 0U;
     }
@@ -201,7 +229,8 @@ int status_led_set_blink_code(status_led_t *dev, uint16_t code)
 
 uint8_t status_led_get_beat_level(const status_led_t *dev)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return 0U;
     }
     return dev->beat_level;
@@ -210,7 +239,8 @@ uint8_t status_led_get_beat_level(const status_led_t *dev)
 
 uint16_t status_led_get_blink_code(const status_led_t *dev)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return 0U;
     }
     return dev->blink_code;
@@ -233,8 +263,10 @@ static uint8_t      s_singleton_ok = 0U;
  *   就彻底不亮 —— 那种故障比灯不亮本身还难查。 */
 static void singleton_ensure(void)
 {
-    if ((s_singleton_ok == 0U) && (bsp_gpio_is_ready() != 0U)) {
-        if (status_led_init_dev(&s_singleton) == STATUS_LED_OK) {
+    if ((s_singleton_ok == 0U) && (bsp_gpio_is_ready() != 0U))
+    {
+        if (status_led_init_dev(&s_singleton) == STATUS_LED_OK)
+        {
             s_singleton_ok = 1U;
         }
     }
@@ -252,7 +284,8 @@ int status_led_init(void)
 int status_led_poll(uint32_t now_ms)
 {
     singleton_ensure();
-    if (s_singleton_ok == 0U) {
+    if (s_singleton_ok == 0U)
+    {
         return STATUS_LED_ERR_STATE;
     }
     return status_led_poll_dev(&s_singleton, now_ms);
@@ -262,7 +295,8 @@ int status_led_poll(uint32_t now_ms)
 int status_led_set_alarm(uint8_t on)
 {
     singleton_ensure();
-    if (s_singleton_ok == 0U) {
+    if (s_singleton_ok == 0U)
+    {
         return STATUS_LED_ERR_STATE;
     }
     /* 闪 3 下表示"有告警"，0 表示常灭 */
@@ -273,7 +307,8 @@ int status_led_set_alarm(uint8_t on)
 int status_led_heartbeat(uint32_t now_ms)
 {
     singleton_ensure();
-    if (s_singleton_ok == 0U) {
+    if (s_singleton_ok == 0U)
+    {
         return STATUS_LED_ERR_STATE;
     }
 

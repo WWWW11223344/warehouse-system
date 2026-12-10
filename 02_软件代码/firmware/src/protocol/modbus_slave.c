@@ -1,6 +1,13 @@
 /*==============================================================================
  * modbus_slave.c
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : Modbus RTU 从站实现（地址 1）
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/src/protocol/
  * 作用：Modbus RTU 从站实现（地址 1）
  *
@@ -55,7 +62,7 @@ static slave_action_t handle_read_regs(const uint8_t *rx,
     uint16_t count = (uint16_t)(((uint16_t)rx[4] << 8) | rx[5]);
 
     /* ---- 数量合法性 ---- */
-    if (count == 0U || count > MODBUS_MAX_READ_REGS) 
+    if (count == 0U || count > MODBUS_MAX_READ_REGS)
     {
         build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_VALUE, out, out_len);
         return RESPOND;
@@ -65,7 +72,7 @@ static slave_action_t handle_read_regs(const uint8_t *rx,
      * 响应长度 = 地址1 + 功能码1 + 字节数1 + 数据(2*count) + CRC2 = 5 + 2*count
      * ★ 必须提前判断：宁可返回异常，也不能溢出调用方的缓冲 */
     size_t need = 5U + (size_t)count * 2U;
-    if (out_cap < need) 
+    if (out_cap < need)
     {
         build_exception(addr, fc, MODBUS_EXC_SLAVE_FAILURE, out, out_len);
         return RESPOND;
@@ -75,7 +82,7 @@ static slave_action_t handle_read_regs(const uint8_t *rx,
      * ★ 只要有一个寄存器不存在，就整帧拒绝（异常码 0x02），
      *   不做"部分成功"—— Modbus 规范不允许部分响应。 */
     if (start >= REG_MAP_COUNT ||
-        (uint32_t)start + (uint32_t)count > REG_MAP_COUNT) 
+        (uint32_t)start + (uint32_t)count > REG_MAP_COUNT)
         {
         build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR, out, out_len);
         return RESPOND;
@@ -87,10 +94,10 @@ static slave_action_t handle_read_regs(const uint8_t *rx,
     out[2] = (uint8_t)(count * 2U);       /* 字节数 */
 
     /* ---- 逐寄存器取值（大端写入）---- */
-    for (uint16_t i = 0U; i < count; i++) 
+    for (uint16_t i = 0U; i < count; i++)
     {
         uint16_t v = 0U;
-        if (reg_map_read((uint16_t)(start + i), &v) != 0) 
+        if (reg_map_read((uint16_t)(start + i), &v) != 0)
         {
             /* 理论上不会走到（上面已检查过范围），兜底 */
             build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR, out, out_len);
@@ -123,7 +130,7 @@ static slave_action_t handle_write_single(const uint8_t *rx,
     uint16_t val  = (uint16_t)(((uint16_t)rx[4] << 8) | rx[5]);
 
     /* ---- 缓冲检查（0x06 响应固定 8 字节）---- */
-    if (out_cap < MODBUS_WRITE_SINGLE_REQ_LEN) 
+    if (out_cap < MODBUS_WRITE_SINGLE_REQ_LEN)
     {
         build_exception(addr, fc, MODBUS_EXC_SLAVE_FAILURE, out, out_len);
         return RESPOND;
@@ -131,14 +138,14 @@ static slave_action_t handle_write_single(const uint8_t *rx,
 
     /* ---- 写寄存器 ---- */
     int ret = reg_map_write(reg, val);
-    if (ret == -1) 
+    if (ret == -1)
     {
         /* 地址越界 或 值非法 → 异常码 0x02 / 0x03
          * 这里统一按"地址非法"处理（reg_map 内部对值也做了校验） */
         build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR, out, out_len);
         return RESPOND;
     }
-    if (ret == -2) 
+    if (ret == -2)
     {
         /* 只读寄存器 */
         build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR, out, out_len);
@@ -146,7 +153,7 @@ static slave_action_t handle_write_single(const uint8_t *rx,
     }
 
     /* ---- 原样回显 ---- */
-    for (size_t i = 0U; i < 6U; i++) 
+    for (size_t i = 0U; i < 6U; i++)
     {
         out[i] = rx[i];
     }
@@ -174,31 +181,31 @@ static slave_action_t handle_write_multiple(const uint8_t *rx, size_t rx_len,
     uint8_t  nbyte = rx[6];                       /* 字节数 */
 
     /* ---- 数量与字节数的一致性 ---- */
-    if (count == 0U || count > MODBUS_MAX_READ_REGS) 
+    if (count == 0U || count > MODBUS_MAX_READ_REGS)
     {
         build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_VALUE, out, out_len);
         return RESPOND;
     }
-    if (nbyte != (uint8_t)(count * 2U)) 
+    if (nbyte != (uint8_t)(count * 2U))
     {
         build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_VALUE, out, out_len);
         return RESPOND;
     }
     /* ---- 帧长度校验：7 + 2N + 2(CRC) ---- */
-    if (rx_len != (size_t)(9U + (size_t)count * 2U)) 
+    if (rx_len != (size_t)(9U + (size_t)count * 2U))
     {
         build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_VALUE, out, out_len);
         return RESPOND;
     }
     /* ---- 范围校验 ---- */
     if (start >= REG_MAP_COUNT ||
-        (uint32_t)start + (uint32_t)count > REG_MAP_COUNT) 
+        (uint32_t)start + (uint32_t)count > REG_MAP_COUNT)
     {
         build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR, out, out_len);
         return RESPOND;
     }
     /* ---- 响应缓冲（固定 8 字节）---- */
-    if (out_cap < MODBUS_WRITE_SINGLE_REQ_LEN) 
+    if (out_cap < MODBUS_WRITE_SINGLE_REQ_LEN)
     {
         build_exception(addr, fc, MODBUS_EXC_SLAVE_FAILURE, out, out_len);
         return RESPOND;
@@ -208,11 +215,11 @@ static slave_action_t handle_write_multiple(const uint8_t *rx, size_t rx_len,
      * ★ 任一失败就整帧拒绝。但这时候前面几个可能已经写进去了 ——
      *   这是 Modbus 的固有局限（没有事务回滚）。
      *   实践中的做法：把同类寄存器连续放，且写入前先全量校验一次。 */
-    for (uint16_t i = 0U; i < count; i++) 
+    for (uint16_t i = 0U; i < count; i++)
     {
         uint16_t idx = (uint16_t)(7U + i * 2U);
         uint16_t v   = (uint16_t)(((uint16_t)rx[idx] << 8) | rx[idx + 1U]);
-        if (reg_map_write((uint16_t)(start + i), v) != 0) 
+        if (reg_map_write((uint16_t)(start + i), v) != 0)
         {
             build_exception(addr, fc, MODBUS_EXC_ILLEGAL_DATA_ADDR, out, out_len);
             return RESPOND;
@@ -398,14 +405,14 @@ slave_action_t modbus_slave_handle(const uint8_t *rx, size_t rx_len,
                                    size_t *out_len)
 {
     /* ---- 入参检查 ---- */
-    if (rx == NULL || out == NULL || out_len == NULL) 
+    if (rx == NULL || out == NULL || out_len == NULL)
     {
         return SILENT;
     }
     *out_len = 0U;
 
     /* ---- ① 最短帧检查（地址1 + 功能码1 + CRC2 = 4）---- */
-    if (rx_len < 4U) 
+    if (rx_len < 4U)
     {
         return SILENT;
     }
@@ -415,7 +422,7 @@ slave_action_t modbus_slave_handle(const uint8_t *rx, size_t rx_len,
      *   为什么不回异常：CRC 错说明帧可能被干扰破坏，
      *   这时候帧里的地址和功能码都不可信 —— 回什么都可能是错的。
      *   规范也要求这种情况保持静默。 */
-    if (!modbus_check_crc(rx, rx_len)) 
+    if (!modbus_check_crc(rx, rx_len))
     {
         s_stats.dropped_crc++;
         return SILENT;
@@ -425,7 +432,7 @@ slave_action_t modbus_slave_handle(const uint8_t *rx, size_t rx_len,
      * ★ 不是给我的就静默丢弃。
      *   总线上还有 WS231（地址 2），主站问它时我必须闭嘴，
      *   否则会和 WS231 的响应撞车。 */
-    if (rx[0] != MODBUS_SLAVE_ADDR) 
+    if (rx[0] != MODBUS_SLAVE_ADDR)
     {
         s_stats.dropped_addr++;
         return SILENT;
@@ -435,13 +442,13 @@ slave_action_t modbus_slave_handle(const uint8_t *rx, size_t rx_len,
     s_stats.frames_in++;
 
     /* ---- ④ 功能码分派 ---- */
-    switch (rx[1]) 
+    switch (rx[1])
     {
 
     case MODBUS_FC_READ_HOLDING_REGS:      /* 0x03 */
     case MODBUS_FC_READ_INPUT_REGS:        /* 0x04 */
         /* 请求帧固定 8 字节 */
-        if (rx_len != MODBUS_READ_REQ_LEN) 
+        if (rx_len != MODBUS_READ_REQ_LEN)
         {
             build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_DATA_VALUE, out, out_len);
             s_stats.frames_answered++;
@@ -451,7 +458,7 @@ slave_action_t modbus_slave_handle(const uint8_t *rx, size_t rx_len,
         return handle_read_regs(rx, out, out_cap, out_len);
 
     case MODBUS_FC_WRITE_SINGLE_REG:       /* 0x06 */
-        if (rx_len != MODBUS_WRITE_SINGLE_REQ_LEN) 
+        if (rx_len != MODBUS_WRITE_SINGLE_REQ_LEN)
         {
             build_exception(rx[0], rx[1], MODBUS_EXC_ILLEGAL_DATA_VALUE, out, out_len);
             s_stats.frames_answered++;
@@ -490,7 +497,7 @@ slave_action_t modbus_slave_handle(const uint8_t *rx, size_t rx_len,
  *==============================================================================*/
 void modbus_slave_get_stats(modbus_slave_stats_t *st)
 {
-    if (st == NULL) 
+    if (st == NULL)
     {
         return;
     }

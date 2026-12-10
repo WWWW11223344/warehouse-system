@@ -48,12 +48,21 @@
 #include "frame_parser.h"
 #include "modbus.h"
 
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名，不许直接写裸数字）
+ *============================================================================*/
+#define APP_MS_PER_SEC           1000U       /* 每秒毫秒数，tick 换算用 */
+#define APP_MODBUS_CHUNK_MAX     64U         /* 一次处理的最大字节数 */
+#define APP_RS485_TX_TIMEOUT_MS  100U        /* RS485 单帧发送超时 */
+#define APP_OTA_RESET_DELAY_MS   50U         /* 响应发出后再等这么久才复位 */
+#define APP_FRAME_IDLE_MS        100U        /* 帧间空隙超过此值就判本帧结束 */
+
 
 /* tick 转毫秒。configTICK_RATE_HZ = 1000 时 1 tick = 1ms，
  * 包成函数是为了以后改 tick 频率时不用满世界找。 */
 static uint32_t now_ms_from_ticks(TickType_t t)
 {
-    return (uint32_t)(((uint64_t)t * 1000U) / (uint64_t)configTICK_RATE_HZ);
+    return (uint32_t)(((uint64_t)t * APP_MS_PER_SEC) / (uint64_t)configTICK_RATE_HZ);
 }
 
 
@@ -99,7 +108,7 @@ void task_modbus(void *arg)
     frame_parser_t parser;
     uint8_t        rx_frame[MODBUS_MAX_ADU_LENGTH];
     uint8_t        tx_frame[MODBUS_MAX_ADU_LENGTH];
-    uint8_t        chunk[64];
+    uint8_t        chunk[APP_MODBUS_CHUNK_MAX];
     size_t         tx_len  = 0U;
     uint32_t       idle_ms = 0U;
     TickType_t     last_wake;
@@ -154,7 +163,7 @@ void task_modbus(void *arg)
 
             if ((act == RESPOND) && (tx_len > 0U))
             {
-                (void)bsp_rs485_send(tx_frame, (uint32_t)tx_len, 100U);
+                (void)bsp_rs485_send(tx_frame, (uint32_t)tx_len, APP_RS485_TX_TIMEOUT_MS);
 
                 /*--------------------------------------------------------------
                  * ★ OTA 0x43 成功后：响应【已经发出去了】，现在才允许复位。
@@ -169,7 +178,7 @@ void task_modbus(void *arg)
                 if (ota_client_take_reset() != 0)
                 {
                     printf("[ota] 升级已受理（B 区校验通过），复位进 Bootloader 搬运\r\n");
-                    vTaskDelay(pdMS_TO_TICKS(50U));
+                    vTaskDelay(pdMS_TO_TICKS(APP_OTA_RESET_DELAY_MS));
                     NVIC_SystemReset();
                 }
             }
@@ -179,7 +188,7 @@ void task_modbus(void *arg)
 
         /* ---- 3 帧间空隙清理 ---- */
         idle_ms += PERIOD_MODBUS_MS;
-        if (idle_ms >= 100U)
+        if (idle_ms >= APP_FRAME_IDLE_MS)
         {
             (void)frame_parser_timeout(&parser);
             idle_ms = 0U;

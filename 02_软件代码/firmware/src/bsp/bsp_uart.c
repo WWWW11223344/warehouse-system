@@ -21,6 +21,11 @@
 #include <stdio.h>
 #include <stddef.h>
 
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名，不许直接写裸数字）
+ *============================================================================*/
+#define BSP_UART_MS_PER_SEC      1000U       /* 每秒毫秒数，把 ms 超时换算成 DWT 周期数 */
+
 
 /*------------------------------------------------------------------------------
  * 中断抢占优先级
@@ -210,7 +215,7 @@ static uint32_t dwt_budget(uint32_t timeout_ms)
     {
         ms = BSP_UART_WAIT_MAX_MS;       /* 168MHz 下 CYCCNT 约 25s 回绕 */
     }
-    return (SystemCoreClock / 1000U) * ms;
+    return (SystemCoreClock / BSP_UART_MS_PER_SEC) * ms;
 }
 
 

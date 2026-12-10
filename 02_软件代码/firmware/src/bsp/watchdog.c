@@ -18,6 +18,12 @@
 #include "stm32f4xx_iwdg.h"
 #include "stm32f4xx_dbgmcu.h"
 
+/*============================================================================
+ * 本文件常量（规范 4-2：有物理含义的数字必须命名，不许直接写裸数字）
+ *============================================================================*/
+#define WDG_MS_PER_SEC           1000U       /* 每秒毫秒数，用于把 ms 换算成计数 */
+#define WDG_RELOAD_MAX           0x1000U     /* reload 寄存器 12 位上限 0xFFF 再加 1 */
+
 
 /* 分频表：0~6 对应 IWDG_Prescaler_4 ~ _256 */
 static const uint16_t s_presc_div[7] = { 4U, 8U, 16U, 32U, 64U, 128U, 256U };
@@ -66,8 +72,8 @@ int watchdog_init(uint32_t timeout_ms)
 
     for (i = 0U; i < 7U; i++)
     {
-        ticks = (WATCHDOG_LSI_HZ / s_presc_div[i]) * timeout_ms / 1000U;
-        if ((ticks > 0U) && (ticks <= 0x1000U)) {   /* reload 最大 0xFFF，即 4096 个计数 */
+        ticks = (WATCHDOG_LSI_HZ / s_presc_div[i]) * timeout_ms / WDG_MS_PER_SEC;
+        if ((ticks > 0U) && (ticks <= WDG_RELOAD_MAX)) {   /* reload 最大 0xFFF，即 4096 个计数 */
             pick_idx = i;
             break;
         }
@@ -76,7 +82,7 @@ int watchdog_init(uint32_t timeout_ms)
     {
         /* 超时太长：用最大分频兜住，实际会比要求的短 */
         pick_idx = 6U;
-        ticks = 0x1000U;
+        ticks = WDG_RELOAD_MAX;
     }
 
     /* ★ IWDG 一旦使能就关不掉（只有复位能停）。
