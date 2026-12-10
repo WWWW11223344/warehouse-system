@@ -52,9 +52,15 @@ static void basis_clock_168(void)
     int      hse_ok;
 
     RCC->CR |= RCC_CR_HSEON;
-    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U)) { loops++; }
+    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U))
+    {
+        loops++;
+    }
     hse_ok = ((RCC->CR & RCC_CR_HSERDY) != 0U) ? 1 : 0;
-    if (hse_ok == 0) { RCC->CR &= ~RCC_CR_HSEON; }
+    if (hse_ok == 0)
+    {
+        RCC->CR &= ~RCC_CR_HSEON;
+    }
 
     RCC_HCLKConfig(RCC_SYSCLK_Div1);
     RCC_PCLK1Config(RCC_HCLK_Div4);
@@ -63,27 +69,42 @@ static void basis_clock_168(void)
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_PWR, ENABLE);
     PWR_MainRegulatorModeConfig(PWR_Regulator_Voltage_Scale1);
     loops = 0U;
-    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U)) { loops++; }
+    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U))
+    {
+        loops++;
+    }
 
     FLASH_SetLatency(FLASH_Latency_5);
     FLASH_PrefetchBufferCmd(ENABLE);
     FLASH_InstructionCacheCmd(ENABLE);
     FLASH_DataCacheCmd(ENABLE);
 
-    if (hse_ok != 0) {
+    if (hse_ok != 0)
+    {
         RCC_PLLConfig(RCC_PLLSource_HSE, 8U, 336U, 2U, 7U);
-    } else {
+    }
+    else
+    {
         RCC_PLLConfig(RCC_PLLSource_HSI, 16U, 336U, 2U, 7U);
     }
 
     RCC_PLLCmd(ENABLE);
     loops = 0U;
-    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U)) { loops++; }
-    if ((RCC->CR & RCC_CR_PLLRDY) == 0U) { SystemCoreClock = 16000000U; return; }
+    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U))
+    {
+        loops++;
+    }
+    if ((RCC->CR & RCC_CR_PLLRDY) == 0U)
+    {
+        SystemCoreClock = 16000000U; return;
+    }
 
     RCC_SYSCLKConfig(RCC_SYSCLKSource_PLLCLK);
     loops = 0U;
-    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U)) { loops++; }
+    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U))
+    {
+        loops++;
+    }
 
     SystemCoreClockUpdate();
 }
@@ -130,13 +151,20 @@ static void raw_send(USART_TypeDef *inst, const uint8_t *buf, uint32_t len)
     uint32_t i;
     volatile uint32_t guard;
 
-    for (i = 0U; i < len; i++) {
+    for (i = 0U; i < len; i++)
+    {
         guard = 0U;
-        while (((inst->SR & USART_FLAG_TXE) == 0U) && (guard < 200000U)) { guard++; }
+        while (((inst->SR & USART_FLAG_TXE) == 0U) && (guard < 200000U))
+        {
+            guard++;
+        }
         inst->DR = buf[i];
     }
     guard = 0U;
-    while (((inst->SR & USART_FLAG_TC) == 0U) && (guard < 2000000U)) { guard++; }
+    while (((inst->SR & USART_FLAG_TC) == 0U) && (guard < 2000000U))
+    {
+        guard++;
+    }
 }
 
 
@@ -178,7 +206,7 @@ static void dir_init(const dir_cand_t *d)
 int diag_485all_main(void)
 {
     volatile uint32_t k;
-    static const uint8_t five5[8] = {0x00U,0x00U,0x00U,0x00U,0x00U,0x00U,0x00U,0x00U};
+    static const uint8_t five5[8] = {0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U};
     uint32_t round = 0U;
 
     basis_clock_168();
@@ -193,7 +221,10 @@ int diag_485all_main(void)
     (void)bsp_gpio_init();
     (void)bsp_uart_init();
 
-    for (k = 0U; k < 300000U; k++) { __NOP(); }
+    for (k = 0U; k < 300000U; k++)
+    {
+        __NOP();
+    }
     (void)Delay_Init();
 
     printf("\r\n\r\n=== diag_485all : RS485 全组合扫描 ===\r\n");
@@ -208,21 +239,27 @@ int diag_485all_main(void)
     printf("3 秒后开始...\r\n\r\n");
     Delay_ms(3000U);
 
-    for (;;) {
+    for (;;)
+    {
         round++;
 
-        for (uint32_t u = 0U; u < 2U; u++) {
-            for (uint32_t d = 0U; d < DIR_COUNT; d++) {
+        for (uint32_t u = 0U; u < 2U; u++)
+        {
+            for (uint32_t d = 0U; d < DIR_COUNT; d++)
+            {
                 USART_TypeDef *inst;
                 const char    *uname;
 
                 watchdog_kick();
 
-                if (u == 0U) {
+                if (u == 0U)
+                {
                     /* 用 BSP 层的串口初始化，这样 BSP 的"已初始化"标志也是对的 */
                     (void)bsp_uart_port_init(BSP_UART_SENSOR, 9600U);   /* USART2 PA2/PA3 */
                     inst = USART2; uname = "USART2(PA2/PA3)";
-                } else {
+                }
+                else
+                {
                     (void)bsp_uart_port_init(BSP_UART_BUS, 9600U);      /* USART3 PB10/PB11 */
                     inst = USART3; uname = "USART3(PB10/PB11)";
                 }
@@ -240,7 +277,8 @@ int diag_485all_main(void)
                 Delay_ms(100U);
 
                 /* 连续发 2 秒（让万用表有时间看平均电压） */
-                for (uint32_t t = 0U; t < 40U; t++) {
+                for (uint32_t t = 0U; t < 40U; t++)
+                {
                     watchdog_kick();
                     raw_send(inst, five5, 8U);
                     Delay_ms(50U);
@@ -250,7 +288,10 @@ int diag_485all_main(void)
                 /* 方向脚拉低（接收态） */
                 GPIO_ResetBits(s_dir[d].port, s_dir[d].pin);
                 printf("   %s 拉【低】，停 2 秒（对比 A 的电压）...\r\n", s_dir[d].name);
-                for (uint32_t t = 0U; t < 20U; t++) { watchdog_kick(); Delay_ms(100U); }
+                for (uint32_t t = 0U; t < 20U; t++)
+                {
+                    watchdog_kick(); Delay_ms(100U);
+                }
                 printf("\r\n");
             }
         }
@@ -259,6 +300,9 @@ int diag_485all_main(void)
         printf("★ 请告诉我：哪个组合在【拉高】时 A 的电压明显变化？\r\n");
         printf("   （拉低时应该回到 2.4V 左右）\r\n");
         printf("\r\n8 秒后开始下一轮...\r\n\r\n");
-        for (uint32_t t = 0U; t < 80U; t++) { watchdog_kick(); Delay_ms(100U); }
+        for (uint32_t t = 0U; t < 80U; t++)
+        {
+            watchdog_kick(); Delay_ms(100U);
+        }
     }
 }

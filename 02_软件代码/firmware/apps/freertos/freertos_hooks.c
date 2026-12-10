@@ -41,7 +41,10 @@ void vApplicationStackOverflowHook(TaskHandle_t xTask, char * pcTaskName)
     for (;;)
     {
         bsp_led_toggle();
-        for (volatile uint32_t i = 0U; i < 2000000U; i++) { __NOP(); }
+        for (volatile uint32_t i = 0U; i < 2000000U; i++)
+        {
+            __NOP();
+        }
     }
 }
 
@@ -55,6 +58,9 @@ void vApplicationMallocFailedHook(void)
     for (;;)
     {
         bsp_led_toggle();
-        for (volatile uint32_t i = 0U; i < 4000000U; i++) { __NOP(); }
+        for (volatile uint32_t i = 0U; i < 4000000U; i++)
+        {
+            __NOP();
+        }
     }
 }

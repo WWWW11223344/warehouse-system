@@ -57,11 +57,13 @@ static int basis_clock_168(void)
     int      hse_ok;
 
     RCC->CR |= RCC_CR_HSEON;
-    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U)) {
+    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U))
+    {
         loops++;
     }
     hse_ok = ((RCC->CR & RCC_CR_HSERDY) != 0U) ? 1 : 0;
-    if (hse_ok == 0) {
+    if (hse_ok == 0)
+    {
         RCC->CR &= ~RCC_CR_HSEON;
     }
 
@@ -72,7 +74,8 @@ static int basis_clock_168(void)
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_PWR, ENABLE);
     PWR_MainRegulatorModeConfig(PWR_Regulator_Voltage_Scale1);
     loops = 0U;
-    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U)) {
+    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U))
+    {
         loops++;
     }
 
@@ -81,18 +84,23 @@ static int basis_clock_168(void)
     FLASH_InstructionCacheCmd(ENABLE);
     FLASH_DataCacheCmd(ENABLE);
 
-    if (hse_ok != 0) {
+    if (hse_ok != 0)
+    {
         RCC_PLLConfig(RCC_PLLSource_HSE, 8U, 336U, 2U, 7U);
-    } else {
+    }
+    else
+    {
         RCC_PLLConfig(RCC_PLLSource_HSI, 16U, 336U, 2U, 7U);
     }
 
     RCC_PLLCmd(ENABLE);
     loops = 0U;
-    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U)) {
+    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U))
+    {
         loops++;
     }
-    if ((RCC->CR & RCC_CR_PLLRDY) == 0U) {
+    if ((RCC->CR & RCC_CR_PLLRDY) == 0U)
+    {
         RCC_PLLCmd(DISABLE);
         SystemCoreClock = 16000000U;
         return -2;
@@ -100,10 +108,12 @@ static int basis_clock_168(void)
 
     RCC_SYSCLKConfig(RCC_SYSCLKSource_PLLCLK);
     loops = 0U;
-    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U)) {
+    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U))
+    {
         loops++;
     }
-    if (RCC_GetSYSCLKSource() != 0x08U) {
+    if (RCC_GetSYSCLKSource() != 0x08U)
+    {
         SystemCoreClock = 16000000U;
         return -3;
     }
@@ -156,15 +166,24 @@ static void say(char ch)
     uint32_t g;
 
     g = 3000000U;
-    while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U)) { g--; }
+    while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U))
+    {
+        g--;
+    }
     USART1->DR = (uint32_t)(uint8_t)ch;
 
     g = 3000000U;
-    while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U)) { g--; }
+    while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U))
+    {
+        g--;
+    }
     USART1->DR = (uint32_t)'\r';
 
     g = 3000000U;
-    while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U)) { g--; }
+    while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U))
+    {
+        g--;
+    }
     USART1->DR = (uint32_t)'\n';
 }
 
@@ -182,7 +201,10 @@ int diag_step_main(void)
     (void)basis_clock_168();
     basis_usart1();
 
-    for (k = 0U; k < 300000U; k++) { __NOP(); }
+    for (k = 0U; k < 300000U; k++)
+    {
+        __NOP();
+    }
     say('0');
 
     /*==========================================================================
@@ -206,8 +228,12 @@ int diag_step_main(void)
     /*==========================================================================
      * 4. 全部走通
      *========================================================================*/
-    for (;;) {
+    for (;;)
+    {
         say('Z');
-        for (k = 0U; k < 2000000U; k++) { __NOP(); }
+        for (k = 0U; k < 2000000U; k++)
+        {
+            __NOP();
+        }
     }
 }

@@ -75,13 +75,16 @@ static void task_control(uint32_t now_ms)
     /* 主站/云端写的命令：reg_map 里已经置了标志，这里取出来执行 */
     uint8_t cmd = 0U;
 
-    if (reg_map_take_fan_cmd(&cmd) != 0) {
+    if (reg_map_take_fan_cmd(&cmd) != 0)
+    {
         actuator_manager_request_fan(ACT_SRC_CLOUD, cmd);
     }
-    if (reg_map_take_buzzer_cmd(&cmd) != 0) {
+    if (reg_map_take_buzzer_cmd(&cmd) != 0)
+    {
         actuator_manager_request_buzzer(ACT_SRC_CLOUD, cmd);
     }
-    if (reg_map_take_alarm_reset() != 0) {
+    if (reg_map_take_alarm_reset() != 0)
+    {
         /* 人工复位：解除锁定并停蜂鸣器 */
         actuator_manager_set_alarm_lock(0U);
         actuator_manager_request_buzzer(ACT_SRC_ALARM, 0U);
@@ -91,7 +94,8 @@ static void task_control(uint32_t now_ms)
     app_control_step(now_ms);
 
     /* 告警期间锁住蜂鸣器 —— 云端命令不能关掉正在响的消防告警 */
-    if (app_control_is_alarm()) {
+    if (app_control_is_alarm())
+    {
         actuator_manager_set_alarm_lock(1U);
         actuator_manager_request_buzzer(ACT_SRC_ALARM, 1U);
     }
@@ -119,7 +123,8 @@ static void task_modbus(uint32_t now_ms)
     size_t  tx_len = 0U;
 
 
-    if (s_parser_ready == 0U) {
+    if (s_parser_ready == 0U)
+    {
         (void)frame_parser_init(&s_parser);
         s_last_rx_ms   = now_ms;
         s_parser_ready = 1U;
@@ -127,7 +132,8 @@ static void task_modbus(uint32_t now_ms)
 
     /* ① 串口收到的字节全部喂进分帧器（批量搬，减少循环开销） */
     uint32_t got = bsp_rs485_recv(rx_chunk, (uint32_t)sizeof(rx_chunk));
-    if (got > 0U) {
+    if (got > 0U)
+    {
         (void)frame_parser_feed(&s_parser, rx_chunk, (size_t)got);
         s_last_rx_ms = now_ms;
         s_rx_seen    = 1U;
@@ -135,17 +141,20 @@ static void task_modbus(uint32_t now_ms)
 
     /* ② 切出完整帧 -> 交给从站状态机 -> 有响应就发出去 */
     size_t flen = 0U;
-    while (frame_parser_next(&s_parser, rx_frame, sizeof(rx_frame), &flen) == FP_OK) {
+    while (frame_parser_next(&s_parser, rx_frame, sizeof(rx_frame), &flen) == FP_OK)
+    {
         slave_action_t act = modbus_slave_handle(rx_frame, flen,
                                                  tx_frame, sizeof(tx_frame),
                                                  &tx_len);
-        if (act == RESPOND && tx_len > 0U) {
+        if (act == RESPOND && tx_len > 0U)
+        {
             /* 内部会等 TC 再切回接收 —— 见 bsp_rs485.c */
             (void)bsp_rs485_send(tx_frame, (uint32_t)tx_len, 100U);
 
             /* ★ OTA 0x43 成功后：应答已发出，现在才复位。
              *   顺序不能反 —— 详见 ota_client.h 里 take_reset 的说明。 */
-            if (ota_client_take_reset() != 0) {
+            if (ota_client_take_reset() != 0)
+            {
                 printf("[ota] 升级已受理（B 区校验通过），复位进 Bootloader 搬运\r\n");
                 Delay_ms(50U);
                 NVIC_SystemReset();
@@ -160,7 +169,8 @@ static void task_modbus(uint32_t now_ms)
      *     主站的 8 字节帧要传 8.3ms，和 10ms 周期同量级，
      *     结果每次攒到的字节都不够一帧就被清掉，永远解析不出帧。
      *     这就是"WS231 能应答、STM32 不应答"的根因。 */
-    if ((s_rx_seen != 0U) && ((uint32_t)(now_ms - s_last_rx_ms) >= 100U)) {
+    if ((s_rx_seen != 0U) && ((uint32_t)(now_ms - s_last_rx_ms) >= 100U))
+    {
         (void)frame_parser_timeout(&s_parser);
         s_rx_seen = 0U;
     }
@@ -175,7 +185,8 @@ static void task_status_led(uint32_t now_ms)
     static uint32_t s_last = 0U;
     static uint8_t  s_level = 0U;
 
-    if ((uint32_t)(now_ms - s_last) < 250U) {
+    if ((uint32_t)(now_ms - s_last) < 250U)
+    {
         return;
     }
     s_last = now_ms;
@@ -202,7 +213,9 @@ static void task_health(uint32_t now_ms)
 
     if (1) {   /* DEMO: force feed, sensors not installed yet */
         (void)watchdog_feed(now_ms);
-    } else {
+    }
+    else
+    {
         /* 不喂狗，让看门狗复位 */
         reg_map_set_fault(FAULT_WATCHDOG);
     }
@@ -444,14 +457,18 @@ int main(void)
     /* 上一次是看门狗复位的话，这里必须说出来 */
     {
         uint32_t cause = bsp_clock_get_reset_cause();
-        if ((cause & BSP_RESET_IWDG) != 0U) {
+        if ((cause & BSP_RESET_IWDG) != 0U)
+        {
             printf(" ★ 警告：上次是【看门狗复位】，说明程序跑飞过\r\n");
         }
     }
 
-    if (bsp_clock_verify() != 0) {
+    if (bsp_clock_verify() != 0)
+    {
         printf(" 时钟校验：通过\r\n");
-    } else {
+    }
+    else
+    {
         printf(" ★ 时钟校验：失败！SystemCoreClock = %lu\r\n",
                (unsigned long)SystemCoreClock);
     }
@@ -466,7 +483,8 @@ int main(void)
      * ⑦ 看门狗（先启动，喂狗在健康任务里）
      *------------------------------------------------------------------------*/
     (void)watchdog_init(WDG_TIMEOUT_MS);
-    if (watchdog_was_reset_by_iwdg() != 0) {
+    if (watchdog_was_reset_by_iwdg() != 0)
+    {
         printf(" 检测到上次由 IWDG 复位（读 RCC_CSR 得到）\r\n");
     }
 
@@ -519,7 +537,8 @@ int main(void)
      * ★ 这一句是调度器的心跳。SysTick_Handler 里会调 sched_tick_isr()。
      *   Delay_xxx 已改用 DWT，不会和这里的周期节拍冲突。
      *------------------------------------------------------------------------*/
-    if (SysTick_Config(SystemCoreClock / 1000U) != 0U) {
+    if (SysTick_Config(SystemCoreClock / 1000U) != 0U)
+    {
         printf("[FATAL] SysTick 配置失败\r\n");
         for (;;) { }
     }
@@ -532,7 +551,8 @@ int main(void)
      * ★ 里面【不能有任何延时】—— 否则调度精度就毁了。
      *   所有等待都由任务的"记账 + 下次检查"实现。
      *------------------------------------------------------------------------*/
-    for (;;) {
+    for (;;)
+    {
         sched_run();
     }
 }

@@ -48,10 +48,12 @@ static int diag_hse_start(void)
     uint32_t loops = 0U;
 
     RCC->CR |= RCC_CR_HSEON;
-    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U)) {
+    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U))
+    {
         loops++;
     }
-    if ((RCC->CR & RCC_CR_HSERDY) == 0U) {
+    if ((RCC->CR & RCC_CR_HSERDY) == 0U)
+    {
         RCC->CR &= ~RCC_CR_HSEON;
         return 0;
     }
@@ -82,7 +84,8 @@ static int diag_clock_168(void)
     PWR_MainRegulatorModeConfig(PWR_Regulator_Voltage_Scale1);
 
     loops = 0U;
-    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U)) {
+    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U))
+    {
         loops++;
     }
 
@@ -92,18 +95,23 @@ static int diag_clock_168(void)
     FLASH_DataCacheCmd(ENABLE);
 
     /* 4. PLL：8MHz / 8 * 336 / 2 = 168MHz */
-    if (hse_ok != 0) {
+    if (hse_ok != 0)
+    {
         RCC_PLLConfig(RCC_PLLSource_HSE, 8U, 336U, 2U, 7U);
-    } else {
+    }
+    else
+    {
         RCC_PLLConfig(RCC_PLLSource_HSI, 16U, 336U, 2U, 7U);
     }
 
     RCC_PLLCmd(ENABLE);
     loops = 0U;
-    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U)) {
+    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U))
+    {
         loops++;
     }
-    if ((RCC->CR & RCC_CR_PLLRDY) == 0U) {
+    if ((RCC->CR & RCC_CR_PLLRDY) == 0U)
+    {
         RCC_PLLCmd(DISABLE);
         return -2;
     }
@@ -111,10 +119,12 @@ static int diag_clock_168(void)
     /* 5. 切到 PLL */
     RCC_SYSCLKConfig(RCC_SYSCLKSource_PLLCLK);
     loops = 0U;
-    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U)) {
+    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U))
+    {
         loops++;
     }
-    if (RCC_GetSYSCLKSource() != 0x08U) {
+    if (RCC_GetSYSCLKSource() != 0x08U)
+    {
         return -3;
     }
 
@@ -130,7 +140,8 @@ static int diag_clock_168(void)
  *------------------------------------------------------------------------------*/
 static void diag_delay(volatile uint32_t loops)
 {
-    while (loops-- != 0U) {
+    while (loops-- != 0U)
+    {
         __NOP();
     }
 }
@@ -194,7 +205,8 @@ int diag_simple_main(void)
 
     {
         const char *s = "\r\n\r\n=== diag_simple (HSE 168MHz) ===\r\n";
-        while (*s != '\0') {
+        while (*s != '\0')
+        {
             while ((USART1->SR & USART_SR_TXE) == 0U) { }
             USART1->DR = (uint32_t)(*s);
             s++;
@@ -205,11 +217,13 @@ int diag_simple_main(void)
      * 5. 死循环发 'Z'
      *    每约 0.5 秒一个，方便看"有没有在发"
      *========================================================================*/
-    for (;;) {
+    for (;;)
+    {
         while ((USART1->SR & USART_SR_TXE) == 0U) { }
         USART1->DR = (uint32_t)'Z';
 
-        for (k = 0U; k < 2000000U; k++) {
+        for (k = 0U; k < 2000000U; k++)
+        {
             __NOP();
         }
     }

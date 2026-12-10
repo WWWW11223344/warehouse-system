@@ -48,7 +48,8 @@
 static void raw_putc(uint8_t ch)
 {
     uint32_t guard = 2000000U;
-    while (((USART1->SR & USART_SR_TXE) == 0U) && (guard != 0U)) {
+    while (((USART1->SR & USART_SR_TXE) == 0U) && (guard != 0U))
+    {
         guard--;
     }
     USART1->DR = (uint32_t)ch;
@@ -56,7 +57,8 @@ static void raw_putc(uint8_t ch)
 
 static void raw_str(const char *s)
 {
-    while (*s != '\0') {
+    while (*s != '\0')
+    {
         raw_putc((uint8_t)*s);
         s++;
     }
@@ -69,17 +71,20 @@ static void raw_u32(uint32_t v)
     int      i = 0;
     uint32_t t;
 
-    if (v == 0U) {
+    if (v == 0U)
+    {
         raw_putc((uint8_t)'0');
         return;
     }
     t = v;
-    while ((t > 0U) && (i < 11)) {
+    while ((t > 0U) && (i < 11))
+    {
         buf[i] = (char)('0' + (t % 10U));
         t /= 10U;
         i++;
     }
-    while (i > 0) {
+    while (i > 0)
+    {
         i--;
         raw_putc((uint8_t)buf[i]);
     }
@@ -101,7 +106,8 @@ int diag_clock_main(void)
     {
         uint32_t hsi_guard = 0U;
         RCC_HSICmd(ENABLE);
-        while ((RCC_GetFlagStatus(RCC_FLAG_HSIRDY) == RESET) && (hsi_guard < 0x10000U)) {
+        while ((RCC_GetFlagStatus(RCC_FLAG_HSIRDY) == RESET) && (hsi_guard < 0x10000U))
+        {
             hsi_guard++;
         }
     }
@@ -135,7 +141,10 @@ int diag_clock_main(void)
         USART_Cmd(USART1, ENABLE);
     }
 
-    for (k = 0U; k < 2000000U; k++) { __NOP(); }
+    for (k = 0U; k < 2000000U; k++)
+    {
+        __NOP();
+    }
 
     raw_str("\r\n\r\n=== diag_clock 开始 ===\r\n");
     raw_str("clock before init: SystemCoreClock=");
@@ -151,7 +160,10 @@ int diag_clock_main(void)
     (void)bsp_gpio_init();
     rc_uart = bsp_uart_port_init(BSP_UART_DEBUG, 115200U);
 
-    for (k = 0U; k < 1500000U; k++) { __NOP(); }
+    for (k = 0U; k < 1500000U; k++)
+    {
+        __NOP();
+    }
 
     /*==========================================================================
      * 3. 报告结果（用原始方式发，不依赖 printf）
@@ -170,7 +182,8 @@ int diag_clock_main(void)
     {
         uint32_t v = RCC->PLLCFGR;
         int      n;
-        for (n = 28; n >= 0; n -= 4) {
+        for (n = 28; n >= 0; n -= 4)
+        {
             uint32_t nib = (v >> (uint32_t)n) & 0xFU;
             raw_putc((uint8_t)((nib < 10U) ? ('0' + nib) : ('A' + nib - 10U)));
         }
@@ -179,7 +192,8 @@ int diag_clock_main(void)
     {
         uint32_t v = RCC->CFGR;
         int      n;
-        for (n = 28; n >= 0; n -= 4) {
+        for (n = 28; n >= 0; n -= 4)
+        {
             uint32_t nib = (v >> (uint32_t)n) & 0xFU;
             raw_putc((uint8_t)((nib < 10U) ? ('0' + nib) : ('A' + nib - 10U)));
         }
@@ -190,8 +204,12 @@ int diag_clock_main(void)
     /*==========================================================================
      * 4. 死循环发 'K'
      *========================================================================*/
-    for (;;) {
+    for (;;)
+    {
         raw_putc((uint8_t)'K');
-        for (k = 0U; k < 800000U; k++) { __NOP(); }
+        for (k = 0U; k < 800000U; k++)
+        {
+            __NOP();
+        }
     }
 }

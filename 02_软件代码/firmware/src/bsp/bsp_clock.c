@@ -92,7 +92,8 @@ static int hse_wait_ready(void)
         loops++;
     }
 
-    if ((RCC->CR & RCC_CR_HSERDY) == 0U) {
+    if ((RCC->CR & RCC_CR_HSERDY) == 0U)
+    {
         /* 没起振：关掉 HSE，后面回退用 HSI */
         RCC->CR &= ~RCC_CR_HSEON;
         return 0;
@@ -116,34 +117,40 @@ int bsp_clock_init(void)
      *
      * ★ 必须最早做：清掉之后 RCC_CSR 就归零了，以后再也读不到。
      *========================================================================*/
-    s_reset_cause = BSP_RESET_UNKNOWN;		//默认复位原因未知
+    s_reset_cause = BSP_RESET_UNKNOWN;      //默认复位原因未知
 
-    if (RCC_GetFlagStatus(RCC_FLAG_PORRST) != RESET) {
+    if (RCC_GetFlagStatus(RCC_FLAG_PORRST) != RESET)
+    {
         s_reset_cause |= BSP_RESET_POWER_ON;
     }
-    if (RCC_GetFlagStatus(RCC_FLAG_PINRST) != RESET) {
+    if (RCC_GetFlagStatus(RCC_FLAG_PINRST) != RESET)
+    {
         s_reset_cause |= BSP_RESET_PIN;
     }
-    if (RCC_GetFlagStatus(RCC_FLAG_SFTRST) != RESET) {
+    if (RCC_GetFlagStatus(RCC_FLAG_SFTRST) != RESET)
+    {
         s_reset_cause |= BSP_RESET_SOFTWARE;
     }
-    if (RCC_GetFlagStatus(RCC_FLAG_IWDGRST) != RESET) {
+    if (RCC_GetFlagStatus(RCC_FLAG_IWDGRST) != RESET)
+    {
         s_reset_cause |= BSP_RESET_IWDG;
     }
-    if (RCC_GetFlagStatus(RCC_FLAG_WWDGRST) != RESET) {
+    if (RCC_GetFlagStatus(RCC_FLAG_WWDGRST) != RESET)
+    {
         s_reset_cause |= BSP_RESET_WWDG;
     }
-    if (RCC_GetFlagStatus(RCC_FLAG_LPWRRST) != RESET) {
+    if (RCC_GetFlagStatus(RCC_FLAG_LPWRRST) != RESET)
+    {
         s_reset_cause |= BSP_RESET_LOW_POWER;
     }
-		//清除全部标志复位，否则下次上电还会存在
+        //清除全部标志复位，否则下次上电还会存在
     RCC_ClearFlag();
 
     /*==========================================================================
      * 步骤 2：打开 HSE（板载 8MHz），失败则回退 HSI
      *========================================================================*/
     hse_ok = hse_wait_ready();
-		//只要函数内失败，自动切换回HSI
+        //只要函数内失败，自动切换回HSI
     /*==========================================================================
      * 步骤 3：配置 AHB / APB 分频
      *
@@ -162,7 +169,7 @@ int bsp_clock_init(void)
      *   设少了会取指出错（现象是程序行为随机错乱，极难查）。
      *========================================================================*/
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_PWR, ENABLE);
-		//这里PWR是电源控制外设，挂载在APB1总线
+        //这里PWR是电源控制外设，挂载在APB1总线
 
     /* 切到 Scale1（168MHz 必需Ｉ设置电压调节器 */
     PWR_MainRegulatorModeConfig(PWR_Regulator_Voltage_Scale1);
@@ -170,16 +177,16 @@ int bsp_clock_init(void)
     /* ★ 必须等 VOSRDY —— 库函数只写寄存器，不等稳定。
      *   不等的话后续把时钟拉到 168MHz 时电压可能还没上来，行为不确定。 */
     loops = 0U;
-		//RESET是没有稳定，这里没有在循环之后判断电压是否稳定
+        //RESET是没有稳定，这里没有在循环之后判断电压是否稳定
     while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) &&
            (loops < VOS_READY_TIMEOUT_LOOPS)) {
         loops++;
     }
-		//这里需要加入一个判断电压稳定，是个疏忽
+        //这里需要加入一个判断电压稳定，是个疏忽
 
     /* 让 CPU 等待 Flash 控制器 */
     FLASH_SetLatency(FLASH_Latency_5);      /* ★ 5 个等待周期 */
-		//等待周期需要查看电压档位和频率对应的周期
+        //等待周期需要查看电压档位和频率对应的周期
     FLASH_PrefetchBufferCmd(ENABLE);        /* 预取，提升取指效率 */
     FLASH_InstructionCacheCmd(ENABLE);      /* 指令缓存 */
     FLASH_DataCacheCmd(ENABLE);             /* 数据缓存 */
@@ -200,13 +207,16 @@ int bsp_clock_init(void)
      * ★ PLLM 用 HSE_VALUE 算出来，不写死数字 ——
      *   以后换晶振只改 HSE_VALUE 一处，这里自动跟上。
      *========================================================================*/
-    if (hse_ok != 0) {
+    if (hse_ok != 0)
+    {
         RCC_PLLConfig(RCC_PLLSource_HSE,
                       (HSE_VALUE / 1000000U),   /* PLLM = 8 -> VCO 输入 1MHz */
                       336U,                     /* PLLN -> VCO 输出 336MHz */
                       2U,                       /* PLLP -> SYSCLK 168MHz */
                       7U);                      /* PLLQ -> 48MHz */
-    } else {
+    }
+    else
+    {
         /* HSE 失败：回退到 HSI。
          * HSI 是 16MHz，16/16 * 336 / 2 = 168MHz 也能得到同样频率，
          * 只是 HSI 精度差（±1%），串口波特率会有偏差但能工作。 */
@@ -217,15 +227,17 @@ int bsp_clock_init(void)
      * 步骤 6：使能 PLL 并等待锁定
      *========================================================================*/
     RCC_PLLCmd(ENABLE);
-		//这里记住要使能PLL
+        //这里记住要使能PLL
 
     loops = 0U;
-		//判断是否上锁与超时
-    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < PLL_READY_TIMEOUT_LOOPS)) {
+        //判断是否上锁与超时
+    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < PLL_READY_TIMEOUT_LOOPS))
+    {
         loops++;
     }
 
-    if ((RCC->CR & RCC_CR_PLLRDY) == 0U) {
+    if ((RCC->CR & RCC_CR_PLLRDY) == 0U)
+    {
         /* PLL 没锁上：参数有问题或硬件故障。
          * 保持 HSI 上跑，让上层至少还能打印出错信息。 */
         RCC_PLLCmd(DISABLE);
@@ -240,11 +252,13 @@ int bsp_clock_init(void)
 
     /* 等 SWS 字段确认切换成功（0x08 = PLL 作为系统时钟） */
     loops = 0U;
-    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < PLL_READY_TIMEOUT_LOOPS)) {
+    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < PLL_READY_TIMEOUT_LOOPS))
+    {
         loops++;
     }
 
-    if (RCC_GetSYSCLKSource() != 0x08U) {
+    if (RCC_GetSYSCLKSource() != 0x08U)
+    {
         SystemCoreClock = 16000000U;
         return -3;
     }
@@ -257,7 +271,8 @@ int bsp_clock_init(void)
     SystemCoreClockUpdate();
 
     /* 兜底：万一算出离谱的值，强制成目标值（bsp_clock_verify 还会再校验） */
-    if ((SystemCoreClock < 100000000U) || (SystemCoreClock > 200000000U)) {
+    if ((SystemCoreClock < 100000000U) || (SystemCoreClock > 200000000U))
+    {
         SystemCoreClock = BSP_TARGET_SYSCLK_HZ;
     }
 
@@ -296,7 +311,7 @@ int bsp_clock_verify(void)
     uint32_t diff;
 
     /* ---- 1. 开 DWT 周期计数器（数 CPU 周期） ---- */
-		//DWT是Cotex-M内核里的调试/跟踪组件
+        //DWT是Cotex-M内核里的调试/跟踪组件
     CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
     DWT->CYCCNT = 0U;
     DWT->CTRL  |= DWT_CTRL_CYCCNTENA_Msk;
@@ -313,12 +328,15 @@ int bsp_clock_verify(void)
     /* ---- 3. 等 SysTick 溢出 10 次（约 10ms） ----
      * 用 COUNTFLAG 判断（读 CTRL 会顺带清这个标志）。
      * guard 只是兜底，防止万一 SysTick 没跑起来时死等。 */
-    for (i = 0U; i < 10U; i++) {
+    for (i = 0U; i < 10U; i++)
+    {
         uint32_t guard = 0U;
 
-        while ((SysTick->CTRL & SysTick_CTRL_COUNTFLAG_Msk) == 0U) {
+        while ((SysTick->CTRL & SysTick_CTRL_COUNTFLAG_Msk) == 0U)
+        {
             guard++;
-            if (guard > 2000000U) {
+            if (guard > 2000000U)
+            {
                 break;
             }
         }
@@ -335,7 +353,8 @@ int bsp_clock_verify(void)
     cycles = cyc_end - cyc_start;       /* 无符号减法，回绕也正确 */
     expect = SystemCoreClock / 100U;    /* 10ms = 1/100 秒 */
 
-    if (expect == 0U) {
+    if (expect == 0U)
+    {
         return 0;
     }
 

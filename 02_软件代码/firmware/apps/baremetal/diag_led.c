@@ -50,9 +50,15 @@ static void basis_clock_168(void)
     int      hse_ok;
 
     RCC->CR |= RCC_CR_HSEON;
-    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U)) { loops++; }
+    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U))
+    {
+        loops++;
+    }
     hse_ok = ((RCC->CR & RCC_CR_HSERDY) != 0U) ? 1 : 0;
-    if (hse_ok == 0) { RCC->CR &= ~RCC_CR_HSEON; }
+    if (hse_ok == 0)
+    {
+        RCC->CR &= ~RCC_CR_HSEON;
+    }
 
     RCC_HCLKConfig(RCC_SYSCLK_Div1);
     RCC_PCLK1Config(RCC_HCLK_Div4);
@@ -61,27 +67,42 @@ static void basis_clock_168(void)
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_PWR, ENABLE);
     PWR_MainRegulatorModeConfig(PWR_Regulator_Voltage_Scale1);
     loops = 0U;
-    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U)) { loops++; }
+    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U))
+    {
+        loops++;
+    }
 
     FLASH_SetLatency(FLASH_Latency_5);
     FLASH_PrefetchBufferCmd(ENABLE);
     FLASH_InstructionCacheCmd(ENABLE);
     FLASH_DataCacheCmd(ENABLE);
 
-    if (hse_ok != 0) {
+    if (hse_ok != 0)
+    {
         RCC_PLLConfig(RCC_PLLSource_HSE, 8U, 336U, 2U, 7U);
-    } else {
+    }
+    else
+    {
         RCC_PLLConfig(RCC_PLLSource_HSI, 16U, 336U, 2U, 7U);
     }
 
     RCC_PLLCmd(ENABLE);
     loops = 0U;
-    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U)) { loops++; }
-    if ((RCC->CR & RCC_CR_PLLRDY) == 0U) { SystemCoreClock = 16000000U; return; }
+    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U))
+    {
+        loops++;
+    }
+    if ((RCC->CR & RCC_CR_PLLRDY) == 0U)
+    {
+        SystemCoreClock = 16000000U; return;
+    }
 
     RCC_SYSCLKConfig(RCC_SYSCLKSource_PLLCLK);
     loops = 0U;
-    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U)) { loops++; }
+    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U))
+    {
+        loops++;
+    }
 
     SystemCoreClockUpdate();
 }
@@ -150,7 +171,10 @@ int diag_led_main(void)
      *========================================================================*/
     basis_clock_168();
     basis_usart1();
-    for (k = 0U; k < 300000U; k++) { __NOP(); }
+    for (k = 0U; k < 300000U; k++)
+    {
+        __NOP();
+    }
 
     /*==========================================================================
      * 1.4 ★ 初始化 bsp_uart（printf 依赖它）
@@ -171,21 +195,34 @@ int diag_led_main(void)
         const char *s = "\r\n\r\n[RAW] diag_led 串口通了\r\n";
         uint32_t g;
 
-        while (*s != (char)0) {
+        while (*s != (char)0)
+        {
             g = 3000000U;
-            while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U)) { g--; }
+            while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U))
+            {
+                g--;
+            }
             USART1->DR = (uint32_t)(uint8_t)(*s);
             s++;
         }
         /* 再报一下主频（转成十进制手打，不用 printf） */
         g = 3000000U;
-        while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U)) { g--; }
+        while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U))
+        {
+            g--;
+        }
         USART1->DR = (uint32_t)(uint8_t)((SystemCoreClock == 168000000U) ? (uint8_t)'A' : (uint8_t)'X');
         g = 3000000U;
-        while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U)) { g--; }
+        while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U))
+        {
+            g--;
+        }
         USART1->DR = (uint32_t)(uint8_t)'\r';
         g = 3000000U;
-        while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U)) { g--; }
+        while (((USART1->SR & USART_SR_TXE) == 0U) && (g != 0U))
+        {
+            g--;
+        }
         USART1->DR = (uint32_t)(uint8_t)'\n';
     }
 
@@ -212,7 +249,10 @@ int diag_led_main(void)
     dwt_start();
     cyc = dwt_cycles();
     printf("  刚开 DWT 后 CYCCNT = %lu\r\n", (unsigned long)cyc);
-    for (k = 0U; k < 20000U; k++) { __NOP(); }
+    for (k = 0U; k < 20000U; k++)
+    {
+        __NOP();
+    }
     cyc = dwt_cycles();
     printf("  空转 20000 次后 CYCCNT = %lu  （在涨说明计数器工作）\r\n",
            (unsigned long)cyc);
@@ -226,11 +266,16 @@ int diag_led_main(void)
 
     printf("\r\n  Delay_ms(1000) 实测 = %lu us   期望 = %lu us\r\n",
            (unsigned long)measured_us, (unsigned long)expect_us);
-    if ((measured_us > 900000U) && (measured_us < 1100000U)) {
+    if ((measured_us > 900000U) && (measured_us < 1100000U))
+    {
         printf("  [OK] 延时准确\r\n");
-    } else if (measured_us < 100000U) {
+    }
+    else if (measured_us < 100000U)
+    {
         printf("  [!!] 延时几乎没生效！Delay 坏了\r\n");
-    } else {
+    }
+    else
+    {
         printf("  [!!] 延时偏差很大（约 %.1f 倍）\r\n",
                (double)expect_us / (double)(measured_us ? measured_us : 1U));
     }
@@ -242,7 +287,8 @@ int diag_led_main(void)
     printf("  每轮 6 秒：红 2s -> 绿 2s -> 两颗同亮 2s\r\n");
     printf("  ★ 请盯着板子看，共 3 轮\r\n\r\n");
 
-    for (uint8_t round = 1U; round <= 3U; round++) {
+    for (uint8_t round = 1U; round <= 3U; round++)
+    {
         printf("  === 第 %u 轮 ===\r\n", (unsigned)round);
 
         /* ① 红单独亮 */
@@ -276,7 +322,8 @@ int diag_led_main(void)
      * 5. 快速闪烁（看是否比慢速快）
      *========================================================================*/
     printf("\r\n--- 快速闪烁（每秒 5 次，共 10 次）---\r\n");
-    for (uint8_t i = 0U; i < 10U; i++) {
+    for (uint8_t i = 0U; i < 10U; i++)
+    {
         bsp_gpio_led_set(BSP_LED_RUN, 1U);
         bsp_gpio_led_set(BSP_LED_FAULT, 1U);
         Delay_ms(100U);
@@ -289,7 +336,8 @@ int diag_led_main(void)
      * 6. 死循环：慢速交替，方便长期观察
      *========================================================================*/
     printf("\r\n--- 进入慢速交替循环（红 1s / 绿 1s / 同亮 1s）---\r\n");
-    for (;;) {
+    for (;;)
+    {
         bsp_gpio_led_set(BSP_LED_RUN, 1U);
         bsp_gpio_led_set(BSP_LED_FAULT, 0U);
         Delay_ms(1000U);

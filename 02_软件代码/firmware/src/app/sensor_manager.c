@@ -89,13 +89,16 @@ static int16_t sim_temp_t10(uint32_t now_ms)
 {
     uint32_t p = (now_ms / 1000U) % 60U;
 
-    if (p < 10U) {
+    if (p < 10U)
+    {
         return (int16_t)270;                                     /* 27.0C */
     }
-    if (p < 40U) {
+    if (p < 40U)
+    {
         return (int16_t)(270U + (p - 10U) * 50U / 30U);           /* 27.0 -> 32.0 */
     }
-    if (p < 50U) {
+    if (p < 50U)
+    {
         return (int16_t)320;                                     /* 32.0C */
     }
     return (int16_t)(320U - (p - 50U) * 50U / 10U);               /* 32.0 -> 27.0 */
@@ -132,10 +135,12 @@ static void fault_clear_if_mine(uint16_t mine)
 {
     uint16_t cur = FAULT_NONE;
 
-    if (reg_map_read(REG_FAULT_CODE, &cur) != 0) {
+    if (reg_map_read(REG_FAULT_CODE, &cur) != 0)
+    {
         return;
     }
-    if (cur == mine) {
+    if (cur == mine)
+    {
         reg_map_set_fault(FAULT_NONE);
     }
 }
@@ -150,7 +155,8 @@ static void commit(void)
 {
     uint16_t bits = 0U;
 
-    if ((s_snap.presence_valid != 0U) && (s_snap.temp_valid != 0U)) {
+    if ((s_snap.presence_valid != 0U) && (s_snap.temp_valid != 0U))
+    {
         bits |= REG_STATUS_SENSOR_OK;
     }
     s_snap.status_bits = bits;
@@ -218,41 +224,62 @@ static int dht22_read(uint32_t low_ms, int16_t *temp_x10, uint16_t *humidity,
     dht22_pin_input();
     Delay_us(30U);
 
-    if (dht22_level() != 0U) {
+    if (dht22_level() != 0U)
+    {
         return -1;                      /* 没应答：没插、脚错、没供电 */
     }
 
     /* ---- 应答低 80us / 高 80us ---- */
     guard = 0U;
-    while (dht22_level() == 0U) {
-        if (++guard > 20000U) { return -2; }
+    while (dht22_level() == 0U)
+    {
+        if (++guard > 20000U)
+        {
+            return -2;
+        }
     }
     guard = 0U;
-    while (dht22_level() != 0U) {
-        if (++guard > 20000U) { return -3; }
+    while (dht22_level() != 0U)
+    {
+        if (++guard > 20000U)
+        {
+            return -3;
+        }
     }
 
     /* ---- 40 bit 数据 ---- */
-    for (i = 0U; i < 5U; i++) {
-        for (j = 0U; j < 8U; j++) {
+    for (i = 0U; i < 5U; i++)
+    {
+        for (j = 0U; j < 8U; j++)
+        {
             guard = 0U;
-            while (dht22_level() == 0U) {
-                if (++guard > 20000U) { return -4; }
+            while (dht22_level() == 0U)
+            {
+                if (++guard > 20000U)
+                {
+                    return -4;
+                }
             }
             Delay_us(40U);
             buf[i] = (uint8_t)(buf[i] << 1);
-            if (dht22_level() != 0U) {
+            if (dht22_level() != 0U)
+            {
                 buf[i] = (uint8_t)(buf[i] | 0x01U);
             }
             guard = 0U;
-            while (dht22_level() != 0U) {
-                if (++guard > 20000U) { return -5; }
+            while (dht22_level() != 0U)
+            {
+                if (++guard > 20000U)
+                {
+                    return -5;
+                }
             }
         }
     }
 
     /* ---- 校验和 ---- */
-    if ((uint8_t)(buf[0] + buf[1] + buf[2] + buf[3]) != buf[4]) {
+    if ((uint8_t)(buf[0] + buf[1] + buf[2] + buf[3]) != buf[4])
+    {
         return -6;
     }
 
@@ -263,16 +290,22 @@ static int dht22_read(uint32_t low_ms, int16_t *temp_x10, uint16_t *humidity,
      * 判据：buf[1]、buf[3] 同时为 0，且整数部分在合理量程内 -> 按 DHT11 解。
      * DHT22 恰好读到 xx.0 时也会命中，但那只是把 0.1 单位的 0 当成整数 0，误差 <=0.05，
      * 对仓库这种场景无所谓。*/
-    if ((buf[1] == 0U) && (buf[3] == 0U) && (buf[0] <= 100U) && (buf[2] <= 80U)) {
+    if ((buf[1] == 0U) && (buf[3] == 0U) && (buf[0] <= 100U) && (buf[2] <= 80U))
+    {
         *humidity = (uint16_t)((uint16_t)buf[0] * 10U);      /* 统一成 0.1%RH */
         *temp_x10 = (int16_t)((int16_t)buf[2] * 10);         /* 统一成 0.1C   */
         *is_dht11 = 1U;
-    } else {
+    }
+    else
+    {
         *humidity = (uint16_t)(((uint16_t)buf[0] << 8) | (uint16_t)buf[1]);
         raw_t     = (uint16_t)((((uint16_t)buf[2] & 0x7FU) << 8) | (uint16_t)buf[3]);
-        if ((buf[2] & 0x80U) != 0U) {
+        if ((buf[2] & 0x80U) != 0U)
+        {
             *temp_x10 = (int16_t)(-(int16_t)raw_t);      /* 负温度：最高位是符号 */
-        } else {
+        }
+        else
+        {
             *temp_x10 = (int16_t)raw_t;
         }
         *is_dht11 = 0U;
@@ -323,8 +356,10 @@ static uint16_t mq2_read_raw(void)
     uint32_t guard = 0U;
 
     ADC_SoftwareStartConv(MQ2_ADC);
-    while (ADC_GetFlagStatus(MQ2_ADC, ADC_FLAG_EOC) == RESET) {
-        if (++guard > 200000U) {
+    while (ADC_GetFlagStatus(MQ2_ADC, ADC_FLAG_EOC) == RESET)
+    {
+        if (++guard > 200000U)
+        {
             return 0xFFFFU;
         }
     }
@@ -392,7 +427,8 @@ void sensor_manager_step(uint32_t now_ms)
     /*--------------------------------------------------------------------------
      * DHT22：2 秒一次
      *------------------------------------------------------------------------*/
-    if ((uint32_t)(now_ms - s_dht_last_ms) >= DHT22_PERIOD_MS) {
+    if ((uint32_t)(now_ms - s_dht_last_ms) >= DHT22_PERIOD_MS)
+    {
         int16_t  t   = 0;
         uint16_t h   = 0U;
         int      ret;
@@ -402,11 +438,13 @@ void sensor_manager_step(uint32_t now_ms)
 
         /* 先快时序（DHT22），不应答再慢时序（DHT11） */
         ret = dht22_read(DHT_LOW_MS_FAST, &t, &h, &is11);
-        if (ret != 0) {
+        if (ret != 0)
+        {
             ret = dht22_read(DHT_LOW_MS_SLOW, &t, &h, &is11);
         }
 
-        if ((ret == 0) && (h <= 1000U) && (t > -400) && (t < 800)) {
+        if ((ret == 0) && (h <= 1000U) && (t > -400) && (t < 800))
+        {
             s_snap.temp_x10   = t;
             /* ★ 寄存器 REG_HUMIDITY 的语义是整数 %RH（温度才是 x10），
              *   所以这里必须把 0.1%RH 除掉 10，否则界面上会显示 485%。*/
@@ -416,12 +454,16 @@ void sensor_manager_step(uint32_t now_ms)
             s_dht_is11        = is11;
             s_sim_flags       = (uint8_t)(s_sim_flags & (uint8_t)(~SIM_FLAG_DHT));
             fault_clear_if_mine(FAULT_TEMP_SENSOR);
-        } else {
-            if (s_dht_fail < 0xFFU) {
+        }
+        else
+        {
+            if (s_dht_fail < 0xFFU)
+            {
                 s_dht_fail++;
             }
             s_snap.temp_valid = 0U;
-            if (s_dht_fail >= SENSOR_FAIL_THRESHOLD) {
+            if (s_dht_fail >= SENSOR_FAIL_THRESHOLD)
+            {
 #if (SENSOR_SIM_FALLBACK != 0U)
                 s_snap.temp_x10   = sim_temp_t10(now_ms);   /* 27~32C 三角波，60 秒一圈 */
                 s_snap.humidity   = (uint16_t)(48U + (uint16_t)((now_ms / 5000U) % 5U));
@@ -437,39 +479,57 @@ void sensor_manager_step(uint32_t now_ms)
     /*--------------------------------------------------------------------------
      * MQ-2：500ms 一次，4 次滑动平均 + 连续确认
      *------------------------------------------------------------------------*/
-    if ((uint32_t)(now_ms - s_adc_last_ms) >= MQ2_PERIOD_MS) {
+    if ((uint32_t)(now_ms - s_adc_last_ms) >= MQ2_PERIOD_MS)
+    {
         uint16_t raw;
 
         s_adc_last_ms = now_ms;
         raw = mq2_read_raw();
 
-        if ((raw == 0xFFFFU) || (raw < MQ2_MIN_VALID_RAW)) {
+        if ((raw == 0xFFFFU) || (raw < MQ2_MIN_VALID_RAW))
+        {
             /* 没接 / 悬空：不猜数值，保持上一次的判定 */
-            if (s_adc_fail < 0xFFU) {
+            if (s_adc_fail < 0xFFU)
+            {
                 s_adc_fail++;
             }
-            if (s_adc_fail >= SENSOR_FAIL_THRESHOLD) {
+            if (s_adc_fail >= SENSOR_FAIL_THRESHOLD)
+            {
                 s_adc_avg   = 0U;
                 s_sim_flags = (uint8_t)(s_sim_flags | SIM_FLAG_MQ2);
             }
-        } else {
+        }
+        else
+        {
             s_adc_fail  = 0U;
             s_adc_avg   = (uint16_t)(((uint32_t)s_adc_avg * 3U + (uint32_t)raw) / 4U);
             s_sim_flags = (uint8_t)(s_sim_flags & (uint8_t)(~SIM_FLAG_MQ2));
         }
 
-        if (s_adc_avg >= MQ2_SMOKE_THRESHOLD) {
-            if (s_smoke_hi < 0xFFU) { s_smoke_hi++; }
+        if (s_adc_avg >= MQ2_SMOKE_THRESHOLD)
+        {
+            if (s_smoke_hi < 0xFFU)
+            {
+                s_smoke_hi++;
+            }
             s_smoke_lo = 0U;
-        } else {
-            if (s_smoke_lo < 0xFFU) { s_smoke_lo++; }
+        }
+        else
+        {
+            if (s_smoke_lo < 0xFFU)
+            {
+                s_smoke_lo++;
+            }
             s_smoke_hi = 0U;
         }
 
-        if (s_smoke_hi >= MQ2_CONFIRM_COUNT) {
+        if (s_smoke_hi >= MQ2_CONFIRM_COUNT)
+        {
             s_snap.smoke       = 1U;
             s_snap.smoke_valid = 1U;
-        } else if (s_smoke_lo >= MQ2_CLEAR_COUNT) {
+        }
+        else if (s_smoke_lo >= MQ2_CLEAR_COUNT)
+        {
             s_snap.smoke       = 0U;
             s_snap.smoke_valid = 1U;
         }
@@ -480,18 +540,23 @@ void sensor_manager_step(uint32_t now_ms)
      *------------------------------------------------------------------------*/
     r = ld2410c_poll(&s_presence_dev, now_ms);
 
-    if (r >= 0) {
+    if (r >= 0)
+    {
         s_snap.presence       = (ld2410c_get_presence(&s_presence_dev) != 0) ? 1U : 0U;
         s_snap.presence_valid = 1U;
         s_presence_fail       = 0U;
         fault_clear_if_mine(FAULT_PRESENCE_SENSOR);
-    } else {
+    }
+    else
+    {
         s_snap.presence_errors++;
         s_snap.presence_valid = 0U;
-        if (s_presence_fail < 0xFFU) {
+        if (s_presence_fail < 0xFFU)
+        {
             s_presence_fail++;
         }
-        if (s_presence_fail >= SENSOR_FAIL_THRESHOLD) {
+        if (s_presence_fail >= SENSOR_FAIL_THRESHOLD)
+        {
             reg_map_set_fault(FAULT_PRESENCE_SENSOR);
         }
     }
@@ -501,12 +566,16 @@ void sensor_manager_step(uint32_t now_ms)
     /*--------------------------------------------------------------------------
      * 每秒打一行，方便现场盯
      *------------------------------------------------------------------------*/
-    if ((uint32_t)(now_ms - s_print_last_ms) >= 1000U) {
+    if ((uint32_t)(now_ms - s_print_last_ms) >= 1000U)
+    {
         int16_t tv = s_snap.temp_x10;
         int     ti = (int)(tv / 10);
         int     td = (int)(tv % 10);
 
-        if (td < 0) { td = -td; }
+        if (td < 0)
+        {
+            td = -td;
+        }
 
         printf("[dht22] %sT=%d.%dC H=%u%%  [mq2] adc=%u smoke=%u %s\r\n",
                ((s_sim_flags & SIM_FLAG_DHT) != 0U) ? "[SIM] "
@@ -526,7 +595,8 @@ void sensor_manager_step(uint32_t now_ms)
  *==============================================================================*/
 int sensor_manager_get_snapshot(sensor_manager_snapshot_t *out)
 {
-    if (out == NULL) {
+    if (out == NULL)
+    {
         return -1;
     }
     *out = s_snap;

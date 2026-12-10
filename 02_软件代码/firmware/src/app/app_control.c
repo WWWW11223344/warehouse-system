@@ -30,7 +30,8 @@ static uint16_t    s_alarm_count;
  *==============================================================================*/
 static void enter_alarm(void)
 {
-    if (s_state != APP_STATE_ALARM) {
+    if (s_state != APP_STATE_ALARM)
+    {
         s_alarm_count++;
     }
     s_state       = APP_STATE_ALARM;
@@ -79,7 +80,8 @@ void app_control_step(uint32_t now_ms)
 
     health_report(HEALTH_MOD_CONTROL, now_ms);
 
-    if (sensor_manager_get_snapshot(&snap) != 0) {
+    if (sensor_manager_get_snapshot(&snap) != 0)
+    {
         return;
     }
 
@@ -89,8 +91,10 @@ void app_control_step(uint32_t now_ms)
      * ★ 只在烟雾已消失时受理。烟雾还在就按复位，等于要求"把火警静音"——
      *   这里不受理（下一步会立刻重新进入告警，按了也没用，不如直接忽略）。
      *------------------------------------------------------------------------*/
-    if (reg_map_take_alarm_reset() != 0) {
-        if (snap.smoke == 0U) {
+    if (reg_map_take_alarm_reset() != 0)
+    {
+        if (snap.smoke == 0U)
+        {
             exit_alarm();
         }
     }
@@ -98,7 +102,8 @@ void app_control_step(uint32_t now_ms)
     /*--------------------------------------------------------------------------
      * 2) 消防：最高优先级，烟雾=1 立即动作，不做任何延时确认
      *------------------------------------------------------------------------*/
-    if (snap.smoke != 0U) {
+    if (snap.smoke != 0U)
+    {
         enter_alarm();
         return;                     /* 告警态冻结温控规则：风扇目标保持不动 */
     }
@@ -106,7 +111,8 @@ void app_control_step(uint32_t now_ms)
     /*--------------------------------------------------------------------------
      * 3) 烟雾已消失但还没人工复位：维持告警（告警必须人工确认）
      *------------------------------------------------------------------------*/
-    if (s_state == APP_STATE_ALARM) {
+    if (s_state == APP_STATE_ALARM)
+    {
         return;
     }
 
@@ -117,42 +123,54 @@ void app_control_step(uint32_t now_ms)
      *   此时宁可不动作 —— 占位值 0（0.0°C）会被当成"很冷"，
      *   反而把已经在转的风扇关掉，比不动作危险得多。
      *------------------------------------------------------------------------*/
-    if (snap.temp_valid == 0U) {
+    if (snap.temp_valid == 0U)
+    {
         return;
     }
 
-    if (snap.temp_x10 >= (int16_t)APP_TEMP_ON_X10) {
+    if (snap.temp_x10 >= (int16_t)APP_TEMP_ON_X10)
+    {
         s_low_timing = 0U;
 
-        if (s_high_timing == 0U) {
+        if (s_high_timing == 0U)
+        {
             s_high_timing = 1U;
             s_high_since  = now_ms;
             s_state       = APP_STATE_HIGH_TEMP_PENDING;    /* 高温待确认 */
         }
-        if ((uint32_t)(now_ms - s_high_since) >= APP_TEMP_ON_HOLD_MS) {
+        if ((uint32_t)(now_ms - s_high_since) >= APP_TEMP_ON_HOLD_MS)
+        {
             actuator_manager_request_fan(ACT_SRC_LOCAL, 1U);
             s_state = APP_STATE_NORMAL;                     /* 风扇开了，回正常态 */
         }
 
-    } else if (snap.temp_x10 <= (int16_t)APP_TEMP_OFF_X10) {
+    }
+    else if (snap.temp_x10 <= (int16_t)APP_TEMP_OFF_X10)
+    {
         s_high_timing = 0U;
 
-        if (s_state == APP_STATE_HIGH_TEMP_PENDING) {
+        if (s_state == APP_STATE_HIGH_TEMP_PENDING)
+        {
             s_state = APP_STATE_NORMAL;     /* 没数满 3s 就掉下来：取消待确认 */
         }
-        if (s_low_timing == 0U) {
+        if (s_low_timing == 0U)
+        {
             s_low_timing = 1U;
             s_low_since  = now_ms;
         }
-        if ((uint32_t)(now_ms - s_low_since) >= APP_TEMP_OFF_HOLD_MS) {
+        if ((uint32_t)(now_ms - s_low_since) >= APP_TEMP_OFF_HOLD_MS)
+        {
             actuator_manager_request_fan(ACT_SRC_LOCAL, 0U);
         }
 
-    } else {
+    }
+    else
+    {
         /* 回差区间 28~30°C：保持现状，两个计时清零（不算"持续"） */
         s_high_timing = 0U;
         s_low_timing  = 0U;
-        if (s_state == APP_STATE_HIGH_TEMP_PENDING) {
+        if (s_state == APP_STATE_HIGH_TEMP_PENDING)
+        {
             s_state = APP_STATE_NORMAL;
         }
     }

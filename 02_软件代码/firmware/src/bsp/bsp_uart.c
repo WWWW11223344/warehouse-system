@@ -43,7 +43,7 @@ static bsp_uart_t s_ports[BSP_UART_PORT_COUNT];
  *==============================================================================*/
 static USART_TypeDef *instance_of(bsp_uart_port_t port)
 {
-    switch (port) 
+    switch (port)
     {
         case BSP_UART_DEBUG:  return USART1;
         case BSP_UART_SENSOR: return USART3;      /* ★ 雷达搬到 USART3 */
@@ -55,7 +55,7 @@ static USART_TypeDef *instance_of(bsp_uart_port_t port)
 
 static uint8_t irqn_of(bsp_uart_port_t port)
 {
-    switch (port) 
+    switch (port)
     {
         case BSP_UART_DEBUG:  return (uint8_t)USART1_IRQn;
         case BSP_UART_SENSOR: return (uint8_t)USART3_IRQn;   /* ★ */
@@ -67,7 +67,7 @@ static uint8_t irqn_of(bsp_uart_port_t port)
 
 static uint32_t default_baud_of(bsp_uart_port_t port)
 {
-    switch (port) 
+    switch (port)
     {
         case BSP_UART_DEBUG:  return BSP_UART_BAUD_DEBUG;
         case BSP_UART_SENSOR: return BSP_UART_BAUD_SENSOR;
@@ -80,7 +80,7 @@ static uint32_t default_baud_of(bsp_uart_port_t port)
 static void clock_enable(bsp_uart_port_t port)
 {
     /* ★ USART2/3 挂在 APB1，USART1 挂在 APB2 —— 开错总线就是"完全不工作" */
-    switch (port) 
+    switch (port)
     {
     case BSP_UART_DEBUG:
         RCC_APB2PeriphClockCmd(RCC_APB2Periph_USART1, ENABLE);
@@ -106,7 +106,7 @@ static void gpio_config(bsp_uart_port_t port)
     gpio.GPIO_Speed = GPIO_Speed_50MHz;
     gpio.GPIO_PuPd  = GPIO_PuPd_UP;      /* RX 上拉：线没接时不会收悬空噪声 */
 
-    switch (port) 
+    switch (port)
     {
     case BSP_UART_DEBUG:
         RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA, ENABLE);
@@ -160,11 +160,11 @@ static uint32_t dwt_budget(uint32_t timeout_ms)
 {
     uint32_t ms = timeout_ms;
 
-    if (ms == 0U) 
+    if (ms == 0U)
     {
         ms = 1U;
     }
-    if (ms > BSP_UART_WAIT_MAX_MS) 
+    if (ms > BSP_UART_WAIT_MAX_MS)
     {
         ms = BSP_UART_WAIT_MAX_MS;       /* 168MHz 下 CYCCNT 约 25s 回绕 */
     }
@@ -180,13 +180,13 @@ static int uart_wait_flag(USART_TypeDef *inst, uint16_t flag, uint32_t timeout_m
 
     dwt_restart();
 
-    while ((inst->SR & flag) == 0U) 
+    while ((inst->SR & flag) == 0U)
     {
-        if (DWT->CYCCNT > budget) 
+        if (DWT->CYCCNT > budget)
         {
             return BSP_UART_ERR_TIMEOUT;
         }
-        if (++loops > BSP_UART_MAX_POLL_LOOPS) 
+        if (++loops > BSP_UART_MAX_POLL_LOOPS)
         {
             return BSP_UART_ERR_TIMEOUT;
         }
@@ -205,12 +205,12 @@ int bsp_uart_port_init(bsp_uart_port_t port, uint32_t baudrate)
     bsp_uart_t       *u;
     USART_TypeDef    *inst;
 
-    if ((uint32_t)port >= (uint32_t)BSP_UART_PORT_COUNT) 
+    if ((uint32_t)port >= (uint32_t)BSP_UART_PORT_COUNT)
     {
         return BSP_UART_ERR_PARAM;
     }
 
-    if (baudrate == 0U) 
+    if (baudrate == 0U)
     {
         baudrate = default_baud_of(port);
     }
@@ -268,10 +268,10 @@ int bsp_uart_init(void)
     uint32_t i;
     int rc;
 
-    for (i = 0U; i < (uint32_t)BSP_UART_PORT_COUNT; i++) 
+    for (i = 0U; i < (uint32_t)BSP_UART_PORT_COUNT; i++)
     {
         rc = bsp_uart_port_init((bsp_uart_port_t)i, 0U);
-        if (rc != BSP_UART_OK) 
+        if (rc != BSP_UART_OK)
         {
             return rc;
         }
@@ -282,7 +282,7 @@ int bsp_uart_init(void)
 
 bsp_uart_t *bsp_uart_get(bsp_uart_port_t port)
 {
-    if ((uint32_t)port >= (uint32_t)BSP_UART_PORT_COUNT) 
+    if ((uint32_t)port >= (uint32_t)BSP_UART_PORT_COUNT)
     {
         return NULL;
     }
@@ -294,7 +294,7 @@ int bsp_uart_is_ready(bsp_uart_port_t port)
 {
     bsp_uart_t *u = bsp_uart_get(port);
 
-    if (u == NULL) 
+    if (u == NULL)
     {
         return 0;
     }
@@ -317,19 +317,20 @@ int bsp_uart_write(bsp_uart_port_t port, const uint8_t *data, uint32_t len,
     bsp_uart_t *u = bsp_uart_get(port);
     uint32_t i;
 
-    if ((u == NULL) || (data == NULL) || (len == 0U)) 
+    if ((u == NULL) || (data == NULL) || (len == 0U))
     {
         return BSP_UART_ERR_PARAM;
     }
-    if (u->initialized == 0U) 
+    if (u->initialized == 0U)
     {
         return BSP_UART_ERR_STATE;
     }
 
-    for (i = 0U; i < len; i++) 
+    for (i = 0U; i < len; i++)
     {
         /* TXE=1 表示 DR 空了，可以放下一个字节 */
-        if (uart_wait_flag(u->instance, USART_FLAG_TXE, timeout_ms) != BSP_UART_OK) {
+        if (uart_wait_flag(u->instance, USART_FLAG_TXE, timeout_ms) != BSP_UART_OK)
+        {
             u->error_count++;
             u->consecutive_errors++;
             u->valid = 0U;
@@ -350,18 +351,18 @@ int bsp_uart_wait_tx_complete(bsp_uart_port_t port, uint32_t timeout_ms)
     bsp_uart_t *u = bsp_uart_get(port);
     int rc;
 
-    if (u == NULL) 
+    if (u == NULL)
     {
         return BSP_UART_ERR_PARAM;
     }
-    if (u->initialized == 0U) 
+    if (u->initialized == 0U)
     {
         return BSP_UART_ERR_STATE;
     }
 
     /* ★ 等 TC 不是 TXE：TC=1 表示最后一位停止位已经发完，线路真的空了 */
     rc = uart_wait_flag(u->instance, USART_FLAG_TC, timeout_ms);
-    if (rc != BSP_UART_OK) 
+    if (rc != BSP_UART_OK)
     {
         u->error_count++;
         u->consecutive_errors++;
@@ -379,12 +380,12 @@ uint32_t bsp_uart_read(bsp_uart_port_t port, uint8_t *buf, uint32_t max_len)
     bsp_uart_t *u = bsp_uart_get(port);
     uint32_t n = 0U;
 
-    if ((u == NULL) || (buf == NULL)) 
+    if ((u == NULL) || (buf == NULL))
     {
         return 0U;
     }
 
-    while ((n < max_len) && (ring_get(&u->rx_ring, &buf[n]) == RING_OK)) 
+    while ((n < max_len) && (ring_get(&u->rx_ring, &buf[n]) == RING_OK))
     {
         n++;
     }
@@ -396,11 +397,11 @@ int bsp_uart_read_byte(bsp_uart_port_t port, uint8_t *byte)
 {
     bsp_uart_t *u = bsp_uart_get(port);
 
-    if ((u == NULL) || (byte == NULL)) 
+    if ((u == NULL) || (byte == NULL))
     {
         return BSP_UART_ERR_PARAM;
     }
-    if (ring_get(&u->rx_ring, byte) != RING_OK) 
+    if (ring_get(&u->rx_ring, byte) != RING_OK)
     {
         return BSP_UART_ERR_STATE;       /* 空 */
     }
@@ -412,7 +413,7 @@ uint32_t bsp_uart_available(bsp_uart_port_t port)
 {
     bsp_uart_t *u = bsp_uart_get(port);
 
-    if (u == NULL) 
+    if (u == NULL)
     {
         return 0U;
     }
@@ -424,7 +425,7 @@ void bsp_uart_flush_rx(bsp_uart_port_t port)
 {
     bsp_uart_t *u = bsp_uart_get(port);
 
-    if (u != NULL) 
+    if (u != NULL)
     {
         ring_reset(&u->rx_ring);
     }
@@ -470,7 +471,7 @@ uint32_t bsp_uart_get_overrun(bsp_uart_port_t port)
 {
     bsp_uart_t *u = bsp_uart_get(port);
 
-    if (u == NULL) 
+    if (u == NULL)
     {
         return 0U;
     }
@@ -482,7 +483,7 @@ ring_buffer_t *bsp_uart_get_rx_ring(bsp_uart_port_t port)
 {
     bsp_uart_t *u = bsp_uart_get(port);
 
-    if (u == NULL) 
+    if (u == NULL)
     {
         return NULL;
     }
@@ -497,16 +498,16 @@ int bsp_uart_poll(bsp_uart_t *dev, uint32_t now_ms)
 {
     (void)now_ms;        /* 溢出是累计量，不需要时间 */
 
-    if (dev == NULL) 
+    if (dev == NULL)
     {
         return BSP_UART_ERR_PARAM;
     }
-    if (dev->initialized == 0U) 
+    if (dev->initialized == 0U)
     {
         return BSP_UART_ERR_STATE;
     }
 
-    if (dev->overrun_count != dev->overrun_reported) 
+    if (dev->overrun_count != dev->overrun_reported)
     {
         dev->overrun_reported = dev->overrun_count;
         dev->error_count++;
@@ -533,7 +534,7 @@ static void uart_isr(bsp_uart_t *u)
     uint16_t sr;
     uint32_t dr;
 
-    if ((u->initialized == 0U) || (inst == NULL)) 
+    if ((u->initialized == 0U) || (inst == NULL))
     {
         return;
     }
@@ -545,19 +546,19 @@ static void uart_isr(bsp_uart_t *u)
     sr = (uint16_t)inst->SR;
     dr = (uint32_t)inst->DR;
 
-    if ((sr & USART_FLAG_ORE) != 0U) 
+    if ((sr & USART_FLAG_ORE) != 0U)
     {
         /* 溢出丢掉的是"后来到的"字节；DR 里这个字节仍然有效，所以照收并记数 */
         u->overrun_count++;
     }
 
-    if ((sr & USART_FLAG_RXNE) != 0U) 
+    if ((sr & USART_FLAG_RXNE) != 0U)
     {
-        if (ring_put(&u->rx_ring, (uint8_t)dr) != RING_OK) 
+        if (ring_put(&u->rx_ring, (uint8_t)dr) != RING_OK)
         {
             u->overrun_count++;          /* 缓冲满：丢新数据，保住旧帧 */
-        } 
-        else 
+        }
+        else
         {
             u->rx_bytes++;
         }

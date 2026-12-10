@@ -27,25 +27,25 @@ static uint32_t rcc_div_of(uint32_t code)
     /* RCC 的 HPRE/PPRE 是编码值不是分频数：0xxx = 不分频，1xxx 见表 */
     static const uint16_t div_tab[8] = { 2U, 4U, 8U, 16U, 64U, 128U, 256U, 512U };
     //0不分频
-    if ((code & 0x08U) == 0U) 
+    if ((code & 0x08U) == 0U)
     {
         return 1U;
     }
     return (uint32_t)div_tab[code & 0x07U];
-		//去掉code最高位即bit3转化为数组下标
+        //去掉code最高位即bit3转化为数组下标
 }
 
 
 static uint32_t tim3_clock_hz(void)
 {
     uint32_t hpre  = (RCC->CFGR & RCC_CFGR_HPRE) >> 4;
-		//右移4位对齐bit0，是rcc_div_of(code),AHB分频
+        //右移4位对齐bit0，是rcc_div_of(code),AHB分频
     uint32_t ppre1 = (RCC->CFGR & RCC_CFGR_PPRE1) >> 10;
-		//PPRE1，APB1分频，3位，PPRE2，APB2分频
+        //PPRE1，APB1分频，3位，PPRE2，APB2分频
     uint32_t hclk  = SystemCoreClock / rcc_div_of(hpre);
     uint32_t pclk1 = hclk / rcc_div_of(ppre1);
 
-    if (rcc_div_of(ppre1) != 1U) 
+    if (rcc_div_of(ppre1) != 1U)
     {
         return pclk1 * 2U;
     }
@@ -67,7 +67,7 @@ int bsp_pwm_init(void)
 
     /* ★ 必须先跑 bsp_gpio_init()：PB0 的"关断电平"是那边先写进 ODR 的，
      *   少了这一步，切到 AF2 的瞬间输出电平是未定义的。 */
-    if (bsp_gpio_is_ready() == 0U) 
+    if (bsp_gpio_is_ready() == 0U)
     {
         return BSP_PWM_ERR_STATE;
     }
@@ -76,25 +76,25 @@ int bsp_pwm_init(void)
     RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOB, ENABLE);
 
     tim_clk = tim3_clock_hz();
-    if (tim_clk == 0U) 
+    if (tim_clk == 0U)
     {
         tim_clk = 84000000UL;
     }
 
     /* 先分频到 1MHz，再用 ARR 定出 1kHz */
     psc = tim_clk / 1000000U;
-    if (psc == 0U) 
+    if (psc == 0U)
     {
         psc = 1U;
     }
     psc -= 1U;
 
     arr = tim_clk / (psc + 1U) / BSP_PWM_FREQ_HZ;
-    if (arr == 0U) 
+    if (arr == 0U)
     {
         arr = 1U;
     }
-    if (arr > 0xFFFFU) 
+    if (arr > 0xFFFFU)
     {
         arr = 0xFFFFU;
     }
@@ -177,11 +177,11 @@ int bsp_pwm_set_duty(uint8_t duty_percent)
 {
     uint32_t ccr;
 
-    if (s_pwm.initialized == 0U) 
+    if (s_pwm.initialized == 0U)
     {
         return BSP_PWM_ERR_STATE;
     }
-    if (duty_percent > BSP_PWM_DUTY_MAX) 
+    if (duty_percent > BSP_PWM_DUTY_MAX)
     {
         s_pwm.error_count++;
         s_pwm.consecutive_errors++;
@@ -203,11 +203,11 @@ int bsp_pwm_set_duty(uint8_t duty_percent)
 
 int bsp_pwm_set_raw(uint16_t ccr)
 {
-    if (s_pwm.initialized == 0U) 
+    if (s_pwm.initialized == 0U)
     {
         return BSP_PWM_ERR_STATE;
     }
-    if (ccr > s_pwm.arr) 
+    if (ccr > s_pwm.arr)
     {
         return BSP_PWM_ERR_RANGE;
     }
@@ -239,7 +239,7 @@ uint32_t bsp_pwm_get_freq_hz(void)
 
 int bsp_pwm_start(void)
 {
-    if (s_pwm.initialized == 0U) 
+    if (s_pwm.initialized == 0U)
     {
         return BSP_PWM_ERR_STATE;
     }
@@ -252,7 +252,7 @@ int bsp_pwm_start(void)
 
 int bsp_pwm_stop(void)
 {
-    if (s_pwm.initialized == 0U) 
+    if (s_pwm.initialized == 0U)
     {
         return BSP_PWM_ERR_STATE;
     }
@@ -279,11 +279,11 @@ int bsp_pwm_poll(bsp_pwm_t *dev, uint32_t now_ms)
 
     (void)now_ms;
 
-    if (dev == NULL) 
+    if (dev == NULL)
     {
         return BSP_PWM_ERR_PARAM;
     }
-    if (dev->initialized == 0U) 
+    if (dev->initialized == 0U)
     {
         return BSP_PWM_ERR_STATE;
     }
@@ -291,14 +291,14 @@ int bsp_pwm_poll(bsp_pwm_t *dev, uint32_t now_ms)
     ccr = (uint16_t)TIM3->CCR3;
 
     /* 该跑的时候没跑，或者 CCR 和我们设的不一样：都不是好现象 */
-    if ((dev->enabled != 0U) && ((TIM3->CR1 & TIM_CR1_CEN) == 0U)) 
+    if ((dev->enabled != 0U) && ((TIM3->CR1 & TIM_CR1_CEN) == 0U))
     {
         dev->valid = 0U;
         dev->error_count++;
         dev->consecutive_errors++;
         return 1;
     }
-    if (ccr != dev->ccr) 
+    if (ccr != dev->ccr)
     {
         dev->valid = 0U;
         dev->error_count++;

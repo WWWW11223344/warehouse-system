@@ -1,11 +1,11 @@
 /**
   ******************************************************************************
-  * @file    Project/STM32F4xx_StdPeriph_Templates/stm32f4xx_it.c 
+  * @file    Project/STM32F4xx_StdPeriph_Templates/stm32f4xx_it.c
   * @author  MCD Application Team
   * @version V1.4.0
   * @date    04-August-2014
   * @brief   Main Interrupt Service Routines.
-  *          This file provides template for all exceptions handler and 
+  *          This file provides template for all exceptions handler and
   *          peripherals interrupt service routine.
   ******************************************************************************
   * @attention
@@ -18,8 +18,8 @@
   *
   *        http://www.st.com/software_license_agreement_liberty_v2
   *
-  * Unless required by applicable law or agreed to in writing, software 
-  * distributed under the License is distributed on an "AS IS" BASIS, 
+  * Unless required by applicable law or agreed to in writing, software
+  * distributed under the License is distributed on an "AS IS" BASIS,
   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   * See the License for the specific language governing permissions and
   * limitations under the License.
@@ -91,7 +91,7 @@ void TIM8_CC_IRQHandler(void)
 
 /**
   * @brief  定时器6中断服务函数
-  * @note   
+  * @note
   * @param  void
   * @retval None
   */
@@ -120,7 +120,7 @@ void TIM6_DAC_IRQHandler(void)
 /**
   * @brief  外部中断线路2的中断服务函数
   * @note   按键PE2产生一次中断，则执行一次本函数
-  * @param  void 
+  * @param  void
   * @retval None
   */
 /*==============================================================================
@@ -143,12 +143,12 @@ void EXTI2_IRQHandler(void)
 
 void EXTI3_IRQHandler(void)
 {
-	
+
    if(EXTI_GetITStatus(EXTI_Line3) == SET)
    {
     /* Toggle LED1 */
-     GPIO_ToggleBits(GPIOF,GPIO_Pin_9);
-	   
+     GPIO_ToggleBits(GPIOF, GPIO_Pin_9);
+
      /* Clear the EXTI line 0 pending bit */
      EXTI_ClearITPendingBit(EXTI_Line3);
    }
@@ -289,7 +289,7 @@ void SysTick_Handler(void)
 
 /**
   * @}
-  */ 
+  */
 
 
 /************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/

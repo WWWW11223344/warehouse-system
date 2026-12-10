@@ -42,10 +42,13 @@ int Delay_Init(void)
 
     /* 验证计数器真的在跑（读两次看有没有变化） */
     uint32_t a = DWT->CYCCNT;
-    for (volatile uint32_t i = 0U; i < 100U; i++) { __NOP(); }
+    for (volatile uint32_t i = 0U; i < 100U; i++)
+    {
+        __NOP();
+    }
     uint32_t b = DWT->CYCCNT;
 
-    if (a == b) 
+    if (a == b)
     {
         s_dwt_ready = 0U;
         return -1;
@@ -61,16 +64,16 @@ int Delay_Init(void)
  *==============================================================================*/
 void Delay_us(uint32_t nTime)
 {
-    if (nTime == 0U) 
+    if (nTime == 0U)
     {
         return;
     }
 
     /* 没初始化就退化成空转，总比死等好 */
-    if (s_dwt_ready == 0U) 
+    if (s_dwt_ready == 0U)
     {
         (void)Delay_Init();
-        if (s_dwt_ready == 0U) 
+        if (s_dwt_ready == 0U)
         {
             return;
         }
@@ -78,7 +81,7 @@ void Delay_us(uint32_t nTime)
 
     /* 1us 需要多少个 CPU 周期 */
     uint32_t cycles_per_us = SystemCoreClock / 1000000U;
-    if (cycles_per_us == 0U) 
+    if (cycles_per_us == 0U)
     {
         cycles_per_us = 1U;         /* 防除零 */
     }
@@ -87,7 +90,7 @@ void Delay_us(uint32_t nTime)
     uint32_t target = nTime * cycles_per_us;
 
     /* 用无符号减法处理 CYCCNT 回绕（168MHz 下约 25.6 秒一次） */
-    while ((uint32_t)(DWT->CYCCNT - start) < target) 
+    while ((uint32_t)(DWT->CYCCNT - start) < target)
     {
         /* 忙等 */
     }
@@ -102,12 +105,12 @@ void Delay_us(uint32_t nTime)
  *==============================================================================*/
 void Delay_ms(uint32_t nTime)
 {
-    while (nTime >= 25U) 
+    while (nTime >= 25U)
     {
         Delay_us(25000U);
         nTime -= 25U;
     }
-    if (nTime > 0U) 
+    if (nTime > 0U)
     {
         Delay_us(nTime * 1000U);
     }

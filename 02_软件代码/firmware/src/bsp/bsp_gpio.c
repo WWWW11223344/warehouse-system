@@ -22,7 +22,7 @@ static uint8_t s_ready       = 0U;
 /* 按极性把逻辑状态换算成引脚电平 */
 static uint8_t level_of(uint8_t on, uint8_t active_high)
 {
-    if (on != 0U) 
+    if (on != 0U)
     {
         return active_high;
     }
@@ -32,11 +32,11 @@ static uint8_t level_of(uint8_t on, uint8_t active_high)
 
 static void write_level(GPIO_TypeDef *port, uint16_t pin, uint8_t level)
 {
-    if (level != 0U) 
+    if (level != 0U)
     {
         GPIO_SetBits(port, pin);
-    } 
-    else 
+    }
+    else
     {
         GPIO_ResetBits(port, pin);
     }
@@ -111,18 +111,18 @@ void bsp_gpio_led_set(bsp_led_id_t id, uint8_t on)
 {
     uint8_t v = (on != 0U) ? 1U : 0U;
     //枚举类型可能是有符号的，要进行强制类型转换
-    if ((uint32_t)id >= (uint32_t)BSP_LED_COUNT) 
+    if ((uint32_t)id >= (uint32_t)BSP_LED_COUNT)
     {
         return;
     }
     //记录状态
     s_led_on[id] = v;
 
-    if (id == BSP_LED_RUN) 
+    if (id == BSP_LED_RUN)
     {
         write_level(BSP_LED_RUN_PORT, BSP_LED_RUN_PIN, level_of(v, BSP_LED_ACTIVE_HIGH));
-    } 
-    else 
+    }
+    else
     {
         write_level(BSP_LED_FAULT_PORT, BSP_LED_FAULT_PIN, level_of(v, BSP_LED_ACTIVE_HIGH));
     }
@@ -131,7 +131,7 @@ void bsp_gpio_led_set(bsp_led_id_t id, uint8_t on)
 //翻转指定LED状态
 void bsp_gpio_led_toggle(bsp_led_id_t id)
 {
-    if ((uint32_t)id >= (uint32_t)BSP_LED_COUNT) 
+    if ((uint32_t)id >= (uint32_t)BSP_LED_COUNT)
     {
         return;
     }
@@ -141,7 +141,7 @@ void bsp_gpio_led_toggle(bsp_led_id_t id)
 //获取LED当前电平状态
 uint8_t bsp_gpio_led_get(bsp_led_id_t id)
 {
-    if ((uint32_t)id >= (uint32_t)BSP_LED_COUNT) 
+    if ((uint32_t)id >= (uint32_t)BSP_LED_COUNT)
     {
         return 0U;
     }
@@ -163,14 +163,14 @@ void bsp_led_toggle(void)
  int bsp_gpio_pwr_out_set(uint8_t on)
 {
     //s_ready表示BSP GPIO模块已经初始化
-    if (s_ready == 0U) 
+    if (s_ready == 0U)
     {
         return BSP_GPIO_ERR_STATE;
     }
 
     /* PB0 已经切成 TIM3 的 AF2，ODR 不再是输出源 */
     //这个全局标志记录PB0是否被TIM3接管
-    if (s_pwr_af_owned != 0U) 
+    if (s_pwr_af_owned != 0U)
     {
         return BSP_GPIO_ERR_STATE;
     }

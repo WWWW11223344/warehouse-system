@@ -79,17 +79,21 @@ static void st_begin(const char *title, const char *how)
     st_line();
     printf(" %s\r\n", title);
     st_line();
-    if (how != NULL) {
+    if (how != NULL)
+    {
         printf(" %s\r\n", how);
     }
 }
 
 static void st_auto(int ok, const char *what)
 {
-    if (ok != 0) {
+    if (ok != 0)
+    {
         s_pass++;
         printf("  [PASS] %s\r\n", what);
-    } else {
+    }
+    else
+    {
         s_fail++;
         printf("  [FAIL] %s\r\n", what);
     }
@@ -145,13 +149,15 @@ static void st_prompt_next(void)
 
 static void st_idle(uint32_t ms)
 {
-    while (ms > ST_IDLE_CHUNK_MS) {
+    while (ms > ST_IDLE_CHUNK_MS)
+    {
         watchdog_kick();
         Delay_ms(ST_IDLE_CHUNK_MS);
         ms -= ST_IDLE_CHUNK_MS;
     }
     watchdog_kick();
-    if (ms > 0U) {
+    if (ms > 0U)
+    {
         Delay_ms(ms);
     }
 }
@@ -163,14 +169,17 @@ static uint8_t st_wait_key(uint32_t timeout_ms)
     uint32_t waited = 0U;
     uint8_t  blink = 0U;
 
-    for (;;) {
+    for (;;)
+    {
         /* ★ 注意返回值语义：bsp_uart_read_byte() 成功时返回 BSP_UART_OK（= 0），
          *   不是 1！原写法 `== 1` 永远不成立，导致收到的按键全被丢弃，
          *   表现为"按 n 没反应、自测一项都进不去"。 */
-        if (bsp_uart_read_byte(BSP_UART_DEBUG, &ch) == BSP_UART_OK) {
+        if (bsp_uart_read_byte(BSP_UART_DEBUG, &ch) == BSP_UART_OK)
+        {
             return ch;
         }
-        if (timeout_ms > 0U && waited >= timeout_ms) {
+        if (timeout_ms > 0U && waited >= timeout_ms)
+        {
             return 0U;
         }
         /* ★ 自测是【阻塞等待按键】的。而看门狗在自测之前就已经启动了
@@ -183,7 +192,8 @@ static uint8_t st_wait_key(uint32_t timeout_ms)
         st_idle(ST_IDLE_MS);        /* = 喂狗 + 延时，见函数上方说明 */
         waited += ST_IDLE_MS;
 
-        if ((waited % 500U) == 0U) {
+        if ((waited % 500U) == 0U)
+        {
             blink = (blink == 0U) ? 1U : 0U;
             (void)led_set(LED_ID_RUN, blink);
         }
@@ -208,17 +218,35 @@ static void test_clock(void)
 
     cause = bsp_clock_get_reset_cause();
     printf("\r\n  复位原因 = 0x%02lX  ", (unsigned long)cause);
-    if ((cause & BSP_RESET_POWER_ON) != 0U) { printf("上电复位 "); }
-    if ((cause & BSP_RESET_PIN)      != 0U) { printf("复位引脚 "); }
-    if ((cause & BSP_RESET_SOFTWARE) != 0U) { printf("软件复位 "); }
-    if ((cause & BSP_RESET_IWDG)     != 0U) { printf("【看门狗复位】 "); }
-    if ((cause & BSP_RESET_WWDG)     != 0U) { printf("窗口看门狗 "); }
+    if ((cause & BSP_RESET_POWER_ON) != 0U)
+    {
+        printf("上电复位 ");
+    }
+    if ((cause & BSP_RESET_PIN)      != 0U)
+    {
+        printf("复位引脚 ");
+    }
+    if ((cause & BSP_RESET_SOFTWARE) != 0U)
+    {
+        printf("软件复位 ");
+    }
+    if ((cause & BSP_RESET_IWDG)     != 0U)
+    {
+        printf("【看门狗复位】 ");
+    }
+    if ((cause & BSP_RESET_WWDG)     != 0U)
+    {
+        printf("窗口看门狗 ");
+    }
     printf("\r\n");
 
-    if ((cause & BSP_RESET_IWDG) != 0U) {
+    if ((cause & BSP_RESET_IWDG) != 0U)
+    {
         printf("  上次是被看门狗救回来的 —— 说明程序跑飞过。\r\n");
         printf("  如果反复出现，先查有没有死循环、有没有任务被卡住。\r\n");
-    } else {
+    }
+    else
+    {
         printf("  没有看门狗复位记录，上电是干净的。\r\n");
     }
 
@@ -247,7 +275,8 @@ static void test_led(void)
     st_idle(300);
 
     printf("  两颗一起闪 5 次\r\n");
-    for (uint8_t i = 0U; i < 5U; i++) {
+    for (uint8_t i = 0U; i < 5U; i++)
+    {
         (void)led_on(LED_ID_RUN);
         (void)led_on(LED_ID_FAULT);
         st_idle(200);
@@ -281,7 +310,8 @@ static void test_buzzer(void)
     printf("  当前配置：PF8（经 Q2 S8050 驱动），有效电平 = %u\r\n",
            (unsigned)BSP_BUZZER_ACTIVE_HIGH);
 
-    for (uint8_t i = 0U; i < 3U; i++) {
+    for (uint8_t i = 0U; i < 3U; i++)
+    {
         printf("  第 %u 声...\r\n", (unsigned)(i + 1U));
         (void)buzzer_set(1U);
         st_idle(300);
@@ -344,7 +374,8 @@ static void test_fan(void)
     printf(" ★ 每档停 4 秒，换档时会【嘀一声】提示\r\n");
     printf(" ★ 请盯住风扇，把每档的现象记下来\r\n\r\n");
 
-    for (uint8_t i = 0U; i < 6U; i++) {
+    for (uint8_t i = 0U; i < 6U; i++)
+    {
         printf(" ----------------------------------------\r\n");
         printf(" 【第 %u 档】设 %u%%，应该是：%s\r\n",
                (unsigned)(i + 1U), (unsigned)steps[i], expect[i]);
@@ -392,20 +423,29 @@ static void test_i2c_scan(void)
     printf("  接线：BH1750 VCC->3.3V或5V, GND->GND, SCL->PB6, SDA->PB7, ADDR悬空\r\n\r\n");
 
     rc = bsp_i2c_scan(found, 16U, &count);
-    if (rc != 0) {
+    if (rc != 0)
+    {
         st_auto(0, "I2C 扫描本身失败");
         return;
     }
 
     printf("  扫描结果：找到 %lu 个器件\r\n", (unsigned long)count);
-    for (uint32_t i = 0U; i < count && i < 16U; i++) {
+    for (uint32_t i = 0U; i < count && i < 16U; i++)
+    {
         printf("    地址 0x%02X", (unsigned)found[i]);
-        if (found[i] == 0x23U) { printf("   <- BH1750（ADDR 悬空/接地）"); }
-        if (found[i] == 0x5CU) { printf("   <- BH1750（ADDR 接高）"); }
+        if (found[i] == 0x23U)
+        {
+            printf("   <- BH1750（ADDR 悬空/接地）");
+        }
+        if (found[i] == 0x5CU)
+        {
+            printf("   <- BH1750（ADDR 接高）");
+        }
         printf("\r\n");
     }
 
-    if (count == 0U) {
+    if (count == 0U)
+    {
         st_auto(0, "总线上没扫到任何器件");
         printf("\r\n  【排查顺序】\r\n");
         printf("    1) 量 BH1750 的 VCC 对 GND 有没有电压\r\n");
@@ -414,19 +454,31 @@ static void test_i2c_scan(void)
         printf("    3) 确认 SCL->PB6、SDA->PB7 没搞反\r\n");
         printf("       最省事的办法：SCL 和 SDA 直接对调试一次\r\n");
         printf("    4) 换一个模块试（排除器件本身坏）\r\n");
-    } else {
+    }
+    else
+    {
         int has_23 = 0;
         int has_5c = 0;
-        for (uint32_t i = 0U; i < count; i++) {
-            if (found[i] == 0x23U) { has_23 = 1; }
-            if (found[i] == 0x5CU) { has_5c = 1; }
+        for (uint32_t i = 0U; i < count; i++)
+        {
+            if (found[i] == 0x23U)
+            {
+                has_23 = 1;
+            }
+            if (found[i] == 0x5CU)
+            {
+                has_5c = 1;
+            }
         }
         st_auto(has_23 || has_5c, "扫到了 BH1750");
 
-        if (has_5c && !has_23) {
+        if (has_5c && !has_23)
+        {
             printf("\r\n  器件在 0x5C，不是 0x23。\r\n");
             printf("  把 bh1750.h 里 BH1750_I2C_ADDR 从 0x23 改成 0x5C\r\n");
-        } else if (has_23) {
+        }
+        else if (has_23)
+        {
             printf("\r\n  地址 0x23 正确，不用改\r\n");
         }
     }
@@ -448,7 +500,8 @@ static void test_bh1750(void)
              "每 1 秒打印一次，请用手遮住再用手电照");
 
     rc = bh1750_init(&dev);
-    if (rc != 0) {
+    if (rc != 0)
+    {
         st_auto(0, "BH1750 初始化失败");
         printf("    错误码 = %d\r\n", rc);
         printf("    先回第 5 项确认 I2C 上能不能扫到器件。\r\n");
@@ -477,7 +530,8 @@ static void test_bh1750(void)
     {
         uint32_t warm;
 
-        for (warm = 0U; warm <= (BH1750_MEASURE_WAIT_MS + 120U); warm += 20U) {
+        for (warm = 0U; warm <= (BH1750_MEASURE_WAIT_MS + 120U); warm += 20U)
+        {
             (void)bh1750_poll(&dev, warm);
             watchdog_kick();          /* ★ 等待期间必须喂狗 */
             st_idle(20U);
@@ -486,7 +540,8 @@ static void test_bh1750(void)
         watchdog_kick();
     }
 
-    for (uint8_t i = 0U; i < 8U; i++) {
+    for (uint8_t i = 0U; i < 8U; i++)
+    {
         uint32_t step;
         uint32_t now;
 
@@ -495,7 +550,8 @@ static void test_bh1750(void)
          *    ★ watchdog_kick() 不能漏：
          *      这里一停就是 200ms 以上，8 次累计超过 2 秒
          *      就会触发 IWDG 复位（表现为"测到一半板子重启"）。 */
-        for (step = 0U; step <= (BH1750_MEASURE_WAIT_MS + 40U); step += 20U) {
+        for (step = 0U; step <= (BH1750_MEASURE_WAIT_MS + 40U); step += 20U)
+        {
             now = (uint32_t)(i * 300U) + step;
             (void)bh1750_poll(&dev, now);
             watchdog_kick();
@@ -513,14 +569,23 @@ static void test_bh1750(void)
 
         /* ③ 查询最近的有效值 */
         rc = bh1750_read(&dev, &lux);
-        if (rc == 0) {
-            if (lux < lo) { lo = lux; }
-            if (lux > hi) { hi = lux; }
+        if (rc == 0)
+        {
+            if (lux < lo)
+            {
+                lo = lux;
+            }
+            if (lux > hi)
+            {
+                hi = lux;
+            }
             printf("  第 %u 次: %5u lx   (raw=%u, valid=%u, ok=%lu)\r\n",
                    (unsigned)(i + 1U), (unsigned)lux,
                    (unsigned)dev.raw, (unsigned)bh1750_is_valid(&dev),
                    (unsigned long)dev.ok_count);
-        } else {
+        }
+        else
+        {
             printf("  第 %u 次: 读取失败, 错误码 = %d   (state=%u valid=%u errs=%lu)\r\n",
                    (unsigned)(i + 1U), rc,
                    (unsigned)dev.state, (unsigned)dev.valid,
@@ -531,9 +596,12 @@ static void test_bh1750(void)
     printf("\r\n  本次范围：最小 %u lx，最大 %u lx\r\n", (unsigned)lo, (unsigned)hi);
 
     st_auto(hi > 0U, "读到了非零光照值");
-    if (hi != lo) {
+    if (hi != lo)
+    {
         st_auto(1, "数值有变化（说明真的在测量）");
-    } else {
+    }
+    else
+    {
         printf("  8 次数值完全一样（%u）—— 如果你中途遮过又照过，就不正常\r\n",
                (unsigned)lo);
     }
@@ -564,7 +632,8 @@ static void test_ld2410c(void)
     printf("  OUT 千万不要接 PC13/PC14/PC15（备份域引脚）\r\n\r\n");
 
     rc = ld2410c_init(&dev);
-    if (rc != 0) {
+    if (rc != 0)
+    {
         st_auto(0, "LD2410C 初始化失败");
         printf("    错误码 = %d\r\n", rc);
         return;
@@ -574,7 +643,8 @@ static void test_ld2410c(void)
     printf("\r\n  连续采样 20 秒（每 500ms 一次）：\r\n");
     printf("  格式：原始电平 | 有人=1 | 已持续\r\n\r\n");
 
-    for (uint8_t i = 0U; i < 40U; i++) {
+    for (uint8_t i = 0U; i < 40U; i++)
+    {
         uint32_t now = (uint32_t)i * 500U;
         uint8_t  raw;
 
@@ -592,13 +662,18 @@ static void test_ld2410c(void)
     }
 
     printf("\r\n  20 秒内：");
-    if (saw_high != 0U && saw_low != 0U) {
+    if (saw_high != 0U && saw_low != 0U)
+    {
         printf("电平【有变化】\r\n");
         st_auto(1, "OUT 引脚电平会随人走动变化");
-    } else if (saw_high != 0U) {
+    }
+    else if (saw_high != 0U)
+    {
         printf("电平【一直是高】\r\n");
         printf("  要么你一直站在模块前面，要么引脚接错了\r\n");
-    } else {
+    }
+    else
+    {
         printf("电平【一直是低】\r\n");
         st_auto(0, "OUT 引脚电平一直没变");
     }
@@ -633,7 +708,8 @@ static void test_pwm(void)
     st_auto(bsp_pwm_get_freq_hz() == BSP_PWM_FREQ_HZ, "PWM 频率配置正确（1kHz）");
 
     printf("\r\n  占空比扫描（每档 1 秒）：\r\n");
-    for (uint8_t i = 0U; i < 6U; i++) {
+    for (uint8_t i = 0U; i < 6U; i++)
+    {
         int rc = bsp_pwm_set_duty(duties[i]);
         uint8_t back = bsp_pwm_get_duty();
 
@@ -697,7 +773,8 @@ static void de_cand_setup(const de_cand_t *c)
 
 static void de_cand_toggle(const de_cand_t *c, uint32_t rounds)
 {
-    for (uint32_t i = 0U; i < rounds; i++) {
+    for (uint32_t i = 0U; i < rounds; i++)
+    {
         GPIO_SetBits(c->port, c->pin);
         st_idle(500);
         GPIO_ResetBits(c->port, c->pin);
@@ -759,7 +836,8 @@ static void test_rs485_dir(void)
     printf("\r\n 【第 3 步】逐个候选翻转，每个 8 秒（4 秒高 / 4 秒低）\r\n");
     printf("    盯着万用表：哪个能让 DE 脚跟着动，那个就是真 DE 引脚\r\n\r\n");
 
-    for (uint8_t i = 0U; i < (uint8_t)DE_CAND_COUNT; i++) {
+    for (uint8_t i = 0U; i < (uint8_t)DE_CAND_COUNT; i++)
+    {
         const de_cand_t *c = &s_de_cand[i];
 
         printf("    == 候选 %u/%u : %s ==\r\n",
@@ -832,13 +910,16 @@ static void test_rs485_loop(void)
 
     bsp_rs485_flush_rx();
 
-    for (uint8_t sec = 0U; sec < 15U; sec++) {
+    for (uint8_t sec = 0U; sec < 15U; sec++)
+    {
         uint8_t  buf[64];
         uint32_t n = bsp_rs485_recv(buf, sizeof(buf));
 
-        if (n > 0U) {
+        if (n > 0U)
+        {
             printf("    收到 %lu 字节: ", (unsigned long)n);
-            for (uint32_t i = 0U; i < n; i++) {
+            for (uint32_t i = 0U; i < n; i++)
+            {
                 printf("%02X ", (unsigned)buf[i]);
             }
             printf("\r\n");
@@ -847,9 +928,12 @@ static void test_rs485_loop(void)
         st_idle(1000);
     }
 
-    if (got_total > 0U) {
+    if (got_total > 0U)
+    {
         st_auto(1, "能收到 PC 发来的数据");
-    } else {
+    }
+    else
+    {
         st_auto(0, "15 秒内一个字节都没收到");
         printf("\r\n  【排查顺序】\r\n");
         printf("    1) A/B 接反了？直接对调试一次（不会损坏）\r\n");
@@ -911,7 +995,8 @@ static void test_watchdog(void)
     printf("  现在停止喂狗，等看门狗复位系统...\r\n");
     printf("  （如果 10 秒后下面的计数还在涨，说明看门狗没生效）\r\n\r\n");
 
-    for (uint8_t i = 0U; i < 100U; i++) {
+    for (uint8_t i = 0U; i < 100U; i++)
+    {
         Delay_ms(100);
         printf("    等待中... %u.%u 秒\r\n", (unsigned)(i / 10U), (unsigned)(i % 10U));
     }
@@ -966,7 +1051,8 @@ static void st_print_header(void)
     printf("   q         = 退出自测，进入正常工作\r\n\r\n");
 
     printf("测试项清单：\r\n");
-    for (uint8_t i = 0U; i < (uint8_t)HW_TEST_COUNT; i++) {
+    for (uint8_t i = 0U; i < (uint8_t)HW_TEST_COUNT; i++)
+    {
         printf("   %2u. %s\r\n", (unsigned)(i + 1U), s_items[i].name);
     }
 
@@ -983,7 +1069,8 @@ static void st_print_header(void)
 
 void hw_selftest_run_one(hw_test_id_t id)
 {
-    if ((uint8_t)id >= (uint8_t)HW_TEST_COUNT) {
+    if ((uint8_t)id >= (uint8_t)HW_TEST_COUNT)
+    {
         return;
     }
     s_items[id].fn();
@@ -997,7 +1084,8 @@ void hw_selftest_run_auto(void)
     st_print_header();
     printf("\r\n===== 全自动模式：从头跑一遍 =====\r\n");
 
-    for (uint8_t i = 0U; i < (uint8_t)HW_TEST_COUNT; i++) {
+    for (uint8_t i = 0U; i < (uint8_t)HW_TEST_COUNT; i++)
+    {
         s_items[i].fn();
         st_idle(300);
     }
@@ -1028,19 +1116,26 @@ void hw_selftest_run(void)
     {
         uint8_t first = st_wait_key(0U);
 
-        if (first == 'q' || first == 'Q') {
+        if (first == 'q' || first == 'Q')
+        {
             printf("\r\n===== 直接退出自测 =====\r\n\r\n");
             return;
         }
-        if (first >= '1' && first <= '9') {
+        if (first >= '1' && first <= '9')
+        {
             idx = (uint8_t)(first - '1');
             printf("\r\n===== 直接从第 %u 项开始 =====\r\n", (unsigned)(idx + 1U));
-        } else if (first == '0') {
+        }
+        else if (first == '0')
+        {
             idx = 9U;
             printf("\r\n===== 直接从第 10 项开始 =====\r\n");
-        } else if (first == 'a' || first == 'A') {
+        }
+        else if (first == 'a' || first == 'A')
+        {
             printf("\r\n===== 全自动模式，从第 1 项开始 =====\r\n");
-            for (uint8_t i = 0U; i < (uint8_t)HW_TEST_COUNT; i++) {
+            for (uint8_t i = 0U; i < (uint8_t)HW_TEST_COUNT; i++)
+            {
                 printf("\r\n\r\n========== [%u/%u] ==========\r\n",
                        (unsigned)(i + 1U), (unsigned)HW_TEST_COUNT);
                 s_items[i].fn();
@@ -1055,21 +1150,30 @@ void hw_selftest_run(void)
         /* 其他键（n/回车/无效键）→ 从第 1 项开始 */
     }
 
-    for (;;) {
+    for (;;)
+    {
         printf("\r\n\r\n========== [%u/%u] ==========\r\n",
                (unsigned)(idx + 1U), (unsigned)HW_TEST_COUNT);
         s_items[idx].fn();
 
         printf("\r\n  >>> 按 n=下一项  r=重测  q=退出  数字=跳转\r\n");
 
-        for (;;) {
+        for (;;)
+        {
             uint8_t ch = st_wait_key(0U);
 
-            if (ch == 0U) { continue; }
+            if (ch == 0U)
+            {
+                continue;
+            }
 
-            if (ch >= 32U && ch < 127U) { printf("  [收到键: %c]\r\n", ch); }
+            if (ch >= 32U && ch < 127U)
+            {
+                printf("  [收到键: %c]\r\n", ch);
+            }
 
-            if (ch == 'q' || ch == 'Q') {
+            if (ch == 'q' || ch == 'Q')
+            {
                 printf("\r\n===== 退出自测 =====\r\n");
                 printf(" 累计：自动 PASS %u，自动 FAIL %u，需人工判读 %u\r\n",
                        (unsigned)s_pass, (unsigned)s_fail, (unsigned)s_manual);
@@ -1077,7 +1181,8 @@ void hw_selftest_run(void)
                 return;
             }
 
-            if (ch == 'a' || ch == 'A') {
+            if (ch == 'a' || ch == 'A')
+            {
                 printf("\r\n===== 转全自动，从第 %u 项继续 =====\r\n",
                        (unsigned)(idx + 2U));
                 for (uint8_t i = (uint8_t)(idx + 1U);
@@ -1091,26 +1196,33 @@ void hw_selftest_run(void)
                 return;
             }
 
-            if (ch == 'r' || ch == 'R') {
+            if (ch == 'r' || ch == 'R')
+            {
                 printf("\r\n===== 重测第 %u 项 =====\r\n", (unsigned)(idx + 1U));
                 break;
             }
 
-            if (ch == 'n' || ch == 'N' || ch == '\r' || ch == '\n') {
-                if ((idx + 1U) < (uint8_t)HW_TEST_COUNT) {
+            if (ch == 'n' || ch == 'N' || ch == '\r' || ch == '\n')
+            {
+                if ((idx + 1U) < (uint8_t)HW_TEST_COUNT)
+                {
                     idx++;
-                } else {
+                }
+                else
+                {
                     printf("\r\n===== 已经是最后一项 =====\r\n");
                 }
                 break;
             }
 
-            if (ch >= '1' && ch <= '9') {
+            if (ch >= '1' && ch <= '9')
+            {
                 idx = (uint8_t)(ch - '1');
                 printf("\r\n===== 跳到第 %u 项 =====\r\n", (unsigned)(idx + 1U));
                 break;
             }
-            if (ch == '0') {
+            if (ch == '0')
+            {
                 idx = 9U;
                 printf("\r\n===== 跳到第 10 项 =====\r\n");
                 break;

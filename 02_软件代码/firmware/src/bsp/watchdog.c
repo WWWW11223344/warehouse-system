@@ -43,21 +43,21 @@ int watchdog_init(uint32_t timeout_ms)
     uint32_t guard;
 
     /* ★ IWDG 启动后预分频和重装值就锁死了，重复初始化会静默失效，所以直接拒绝 */
-    if (s_wdg.initialized != 0U) 
+    if (s_wdg.initialized != 0U)
     {
         return WATCHDOG_ERR_STATE;
     }
 
-    if (timeout_ms == 0U) 
+    if (timeout_ms == 0U)
     {
         timeout_ms = WATCHDOG_DEFAULT_TIMEOUT_MS;
     }
-    if (timeout_ms < WATCHDOG_MIN_TIMEOUT_MS) 
+    if (timeout_ms < WATCHDOG_MIN_TIMEOUT_MS)
     {
         timeout_ms = WATCHDOG_MIN_TIMEOUT_MS;
     }
 
-    for (i = 0U; i < 7U; i++) 
+    for (i = 0U; i < 7U; i++)
     {
         ticks = (WATCHDOG_LSI_HZ / s_presc_div[i]) * timeout_ms / 1000U;
         if ((ticks > 0U) && (ticks <= 0x1000U)) {   /* reload 最大 0xFFF，即 4096 个计数 */
@@ -65,7 +65,7 @@ int watchdog_init(uint32_t timeout_ms)
             break;
         }
     }
-    if (pick_idx == 0xFFU) 
+    if (pick_idx == 0xFFU)
     {
         /* 超时太长：用最大分频兜住，实际会比要求的短 */
         pick_idx = 6U;
@@ -81,7 +81,7 @@ int watchdog_init(uint32_t timeout_ms)
      * 真正的时钟源还是 IWDG 自己那路 LSI） */
     RCC_LSICmd(ENABLE);
     guard = 0U;
-    while ((RCC_GetFlagStatus(RCC_FLAG_LSIRDY) == RESET) && (guard < 100000U)) 
+    while ((RCC_GetFlagStatus(RCC_FLAG_LSIRDY) == RESET) && (guard < 100000U))
     {
         guard++;
     }
@@ -133,7 +133,7 @@ void watchdog_kick(void)
 
 int watchdog_feed(uint32_t now_ms)
 {
-    if (s_wdg.initialized == 0U) 
+    if (s_wdg.initialized == 0U)
     {
         return WATCHDOG_ERR_STATE;
     }
@@ -154,18 +154,18 @@ int watchdog_poll(watchdog_t *dev, uint32_t now_ms)
 {
     uint32_t since;
 
-    if (dev == NULL) 
+    if (dev == NULL)
     {
         return WATCHDOG_ERR_PARAM;
     }
-    if (dev->initialized == 0U) 
+    if (dev->initialized == 0U)
     {
         return WATCHDOG_ERR_STATE;
     }
 
     since = now_ms - dev->last_feed_ms;     /* 无符号运算，回绕也正确 */
 
-    if (since >= (dev->timeout_ms - WATCHDOG_WARN_MARGIN_MS)) 
+    if (since >= (dev->timeout_ms - WATCHDOG_WARN_MARGIN_MS))
     {
         dev->starving = 1U;
         dev->valid = 0U;
@@ -186,13 +186,13 @@ uint32_t watchdog_get_remaining_ms(uint32_t now_ms)
 {
     uint32_t since;
 
-    if (s_wdg.initialized == 0U) 
+    if (s_wdg.initialized == 0U)
     {
         return 0U;
     }
 
     since = now_ms - s_wdg.last_feed_ms;
-    if (since >= s_wdg.timeout_ms) 
+    if (since >= s_wdg.timeout_ms)
     {
         return 0U;
     }
@@ -203,7 +203,7 @@ uint32_t watchdog_get_remaining_ms(uint32_t now_ms)
 int watchdog_was_reset_by_iwdg(void)
 {
     /* ★ 不能直接读 RCC_CSR：bsp_clock_init() 早就读过并 RCC_ClearFlag() 了 */
-    if ((bsp_clock_get_reset_cause() & BSP_RESET_IWDG) != 0U) 
+    if ((bsp_clock_get_reset_cause() & BSP_RESET_IWDG) != 0U)
     {
         return 1;
     }

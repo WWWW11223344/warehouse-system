@@ -51,9 +51,15 @@ static void basis_clock_168(void)
     int      hse_ok;
 
     RCC->CR |= RCC_CR_HSEON;
-    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U)) { loops++; }
+    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U))
+    {
+        loops++;
+    }
     hse_ok = ((RCC->CR & RCC_CR_HSERDY) != 0U) ? 1 : 0;
-    if (hse_ok == 0) { RCC->CR &= ~RCC_CR_HSEON; }
+    if (hse_ok == 0)
+    {
+        RCC->CR &= ~RCC_CR_HSEON;
+    }
 
     RCC_HCLKConfig(RCC_SYSCLK_Div1);
     RCC_PCLK1Config(RCC_HCLK_Div4);
@@ -62,27 +68,42 @@ static void basis_clock_168(void)
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_PWR, ENABLE);
     PWR_MainRegulatorModeConfig(PWR_Regulator_Voltage_Scale1);
     loops = 0U;
-    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U)) { loops++; }
+    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U))
+    {
+        loops++;
+    }
 
     FLASH_SetLatency(FLASH_Latency_5);
     FLASH_PrefetchBufferCmd(ENABLE);
     FLASH_InstructionCacheCmd(ENABLE);
     FLASH_DataCacheCmd(ENABLE);
 
-    if (hse_ok != 0) {
+    if (hse_ok != 0)
+    {
         RCC_PLLConfig(RCC_PLLSource_HSE, 8U, 336U, 2U, 7U);
-    } else {
+    }
+    else
+    {
         RCC_PLLConfig(RCC_PLLSource_HSI, 16U, 336U, 2U, 7U);
     }
 
     RCC_PLLCmd(ENABLE);
     loops = 0U;
-    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U)) { loops++; }
-    if ((RCC->CR & RCC_CR_PLLRDY) == 0U) { SystemCoreClock = 16000000U; return; }
+    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U))
+    {
+        loops++;
+    }
+    if ((RCC->CR & RCC_CR_PLLRDY) == 0U)
+    {
+        SystemCoreClock = 16000000U; return;
+    }
 
     RCC_SYSCLKConfig(RCC_SYSCLKSource_PLLCLK);
     loops = 0U;
-    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U)) { loops++; }
+    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U))
+    {
+        loops++;
+    }
 
     SystemCoreClockUpdate();
 }
@@ -139,7 +160,10 @@ int diag_485io_main(void)
     (void)bsp_rs485_init(9600U);
     basis_usart1();
     (void)Delay_Init();
-    for (k = 0U; k < 300000U; k++) { __NOP(); }
+    for (k = 0U; k < 300000U; k++)
+    {
+        __NOP();
+    }
 
     printf("\r\n\r\n=== diag_485io : RS485 收发通路逐环诊断 ===\r\n");
     printf("SystemCoreClock = %lu Hz\r\n\r\n", (unsigned long)SystemCoreClock);
@@ -174,9 +198,12 @@ int diag_485io_main(void)
             uint8_t lv1 = bsp_gpio_rs485_de_level();
             printf("  设接收 -> 引脚电平 = %u (期望 0)\r\n", (unsigned)lv0);
             printf("  设发送 -> 引脚电平 = %u (期望 1)\r\n", (unsigned)lv1);
-            if ((lv0 == 0U) && (lv1 == 1U)) {
+            if ((lv0 == 0U) && (lv1 == 1U))
+            {
                 printf("  [OK]  方向脚能翻转\r\n");
-            } else {
+            }
+            else
+            {
                 printf("  [FAIL] 方向脚不能翻转 —— 检查 PG8 是否被别的外设占用\r\n");
             }
         }
@@ -197,7 +224,8 @@ int diag_485io_main(void)
     (void)frame_parser_init(&parser);
     bsp_rs485_flush_rx();
 
-    for (;;) {
+    for (;;)
+    {
         uint8_t  chunk[64];
         uint32_t got;
         uint32_t i;
@@ -206,11 +234,13 @@ int diag_485io_main(void)
 
         /* --- 环节 3：读串口 --- */
         got = bsp_rs485_recv(chunk, (uint32_t)sizeof(chunk));
-        if (got > 0U) {
+        if (got > 0U)
+        {
             total_rx += got;
             printf("[收到 %lu 字节, 累计 %lu] ", (unsigned long)got,
                    (unsigned long)total_rx);
-            for (i = 0U; i < got; i++) {
+            for (i = 0U; i < got; i++)
+            {
                 printf("%02X ", (unsigned)chunk[i]);
             }
             printf("\r\n");
@@ -224,16 +254,19 @@ int diag_485io_main(void)
             uint8_t  rx_frame[MODBUS_MAX_ADU_LENGTH];
             size_t   flen = 0U;
 
-            while (frame_parser_next(&parser, rx_frame, sizeof(rx_frame), &flen) == FP_OK) {
+            while (frame_parser_next(&parser, rx_frame, sizeof(rx_frame), &flen) == FP_OK)
+            {
                 frames++;
                 printf("\r\n★★ 环节 4：切出一个完整帧（%lu 字节）：\r\n   ",
                        (unsigned long)flen);
-                for (i = 0U; i < flen; i++) {
+                for (i = 0U; i < flen; i++)
+                {
                     printf("%02X ", (unsigned)rx_frame[i]);
                 }
                 printf("\r\n");
 
-                if (flen >= 8U) {
+                if (flen >= 8U)
+                {
                     printf("   地址 = %u, 功能码 = 0x%02X, 起始寄存器 = 0x%04X, 数量 = %u\r\n",
                            (unsigned)rx_frame[0], (unsigned)rx_frame[1],
                            (unsigned)(((uint16_t)rx_frame[2] << 8) | rx_frame[3]),
@@ -253,7 +286,8 @@ int diag_485io_main(void)
                     resp[0] = rx_frame[0];       /* 跟随请求的地址 */
                     resp[1] = 0x03U;
                     resp[2] = 0x18U;             /* 24 字节 = 12 个寄存器 */
-                    for (i = 0U; i < 24U; i++) {
+                    for (i = 0U; i < 24U; i++)
+                    {
                         resp[3U + i] = 0x00U;                     /* 全 0 */
                     }
                     /* 让 SEQ 寄存器有个明显的值，便于辨认 */
@@ -264,7 +298,8 @@ int diag_485io_main(void)
                     rlen += 2U;                  /* 29 */
 
                     printf("   环节 5：发送响应 %lu 字节: ", (unsigned long)rlen);
-                    for (i = 0U; i < rlen; i++) {
+                    for (i = 0U; i < rlen; i++)
+                    {
                         printf("%02X ", (unsigned)resp[i]);
                     }
                     printf("\r\n");
@@ -280,10 +315,12 @@ int diag_485io_main(void)
         Delay_ms(5U);
 
         /* 每 10 秒报一次统计，确认程序还活着 */
-        if ((total_rx == 0U) && ((frames == 0U))) {
+        if ((total_rx == 0U) && ((frames == 0U)))
+        {
             static uint32_t tick = 0U;
             tick++;
-            if (tick >= 2000U) {
+            if (tick >= 2000U)
+            {
                 tick = 0U;
                 printf("[等待中] 还没收到任何字节。窗口 B 发：01 03 00 00 00 0C 45 CF\r\n");
             }

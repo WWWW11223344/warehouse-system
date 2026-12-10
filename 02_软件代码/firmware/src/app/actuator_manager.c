@@ -44,9 +44,12 @@ void actuator_manager_init(void)
     s_fan_ok = (mosfet_init() == 0) ? 1U : 0U;
     (void)buzzer_init();
 
-    if (s_fan_ok != 0U) {
+    if (s_fan_ok != 0U)
+    {
         mosfet_set(0U);
-    } else {
+    }
+    else
+    {
         /* 功率输出没配上，报风扇故障（否则主站查不出为什么风扇不动） */
         reg_map_set_fault(FAULT_FAN);
     }
@@ -62,7 +65,8 @@ void actuator_manager_init(void)
 void actuator_manager_request_fan(actuator_src_t src, uint8_t on)
 {
     /* 告警期间冻结：温控和云端都改不了风扇（消防 > 温控 > 云端） */
-    if ((s_alarm_lock != 0U) && (src != ACT_SRC_ALARM)) {
+    if ((s_alarm_lock != 0U) && (src != ACT_SRC_ALARM))
+    {
         return;
     }
     s_fan_target = (on != 0U) ? 1U : 0U;
@@ -70,7 +74,8 @@ void actuator_manager_request_fan(actuator_src_t src, uint8_t on)
 
 void actuator_manager_request_buzzer(actuator_src_t src, uint8_t on)
 {
-    if ((s_alarm_lock != 0U) && (src != ACT_SRC_ALARM)) {
+    if ((s_alarm_lock != 0U) && (src != ACT_SRC_ALARM))
+    {
         return;     /* ★ 告警态下云端命令关不掉蜂鸣器 */
     }
     s_buzzer_target = (on != 0U) ? 1U : 0U;
@@ -95,17 +100,20 @@ void actuator_manager_step(uint32_t now_ms)
      * 1) 取云端命令
      *    协议层只置标志不干活，这里取走并转成"请求"
      *------------------------------------------------------------------------*/
-    if (reg_map_take_fan_cmd(&cmd) != 0) {
+    if (reg_map_take_fan_cmd(&cmd) != 0)
+    {
         actuator_manager_request_fan(ACT_SRC_CLOUD, cmd);
     }
-    if (reg_map_take_buzzer_cmd(&cmd) != 0) {
+    if (reg_map_take_buzzer_cmd(&cmd) != 0)
+    {
         actuator_manager_request_buzzer(ACT_SRC_CLOUD, cmd);
     }
 
     /*--------------------------------------------------------------------------
      * 2) 蜂鸣器：立即跟随，不设保持时间（火警抢时间）
      *------------------------------------------------------------------------*/
-    if (s_buzzer_target != s_buzzer_actual) {
+    if (s_buzzer_target != s_buzzer_actual)
+    {
         buzzer_set(s_buzzer_target);
         s_buzzer_actual = s_buzzer_target;
     }
@@ -113,7 +121,8 @@ void actuator_manager_step(uint32_t now_ms)
     /*--------------------------------------------------------------------------
      * 3) 风扇：目标态和实际态不同才动，且距上次改变要够 5 秒
      *------------------------------------------------------------------------*/
-    if ((s_fan_target != s_fan_actual) && (s_fan_ok != 0U)) {
+    if ((s_fan_target != s_fan_actual) && (s_fan_ok != 0U))
+    {
         if ((s_fan_hold_started == 0U) ||
             ((uint32_t)(now_ms - s_fan_changed_ms) >= ACTUATOR_FAN_HOLD_MS)) {
 

@@ -50,9 +50,15 @@ static void basis_clock_168(void)
     int      hse_ok;
 
     RCC->CR |= RCC_CR_HSEON;
-    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U)) { loops++; }
+    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U))
+    {
+        loops++;
+    }
     hse_ok = ((RCC->CR & RCC_CR_HSERDY) != 0U) ? 1 : 0;
-    if (hse_ok == 0) { RCC->CR &= ~RCC_CR_HSEON; }
+    if (hse_ok == 0)
+    {
+        RCC->CR &= ~RCC_CR_HSEON;
+    }
 
     RCC_HCLKConfig(RCC_SYSCLK_Div1);
     RCC_PCLK1Config(RCC_HCLK_Div4);
@@ -61,27 +67,42 @@ static void basis_clock_168(void)
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_PWR, ENABLE);
     PWR_MainRegulatorModeConfig(PWR_Regulator_Voltage_Scale1);
     loops = 0U;
-    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U)) { loops++; }
+    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U))
+    {
+        loops++;
+    }
 
     FLASH_SetLatency(FLASH_Latency_5);
     FLASH_PrefetchBufferCmd(ENABLE);
     FLASH_InstructionCacheCmd(ENABLE);
     FLASH_DataCacheCmd(ENABLE);
 
-    if (hse_ok != 0) {
+    if (hse_ok != 0)
+    {
         RCC_PLLConfig(RCC_PLLSource_HSE, 8U, 336U, 2U, 7U);
-    } else {
+    }
+    else
+    {
         RCC_PLLConfig(RCC_PLLSource_HSI, 16U, 336U, 2U, 7U);
     }
 
     RCC_PLLCmd(ENABLE);
     loops = 0U;
-    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U)) { loops++; }
-    if ((RCC->CR & RCC_CR_PLLRDY) == 0U) { SystemCoreClock = 16000000U; return; }
+    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U))
+    {
+        loops++;
+    }
+    if ((RCC->CR & RCC_CR_PLLRDY) == 0U)
+    {
+        SystemCoreClock = 16000000U; return;
+    }
 
     RCC_SYSCLKConfig(RCC_SYSCLKSource_PLLCLK);
     loops = 0U;
-    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U)) { loops++; }
+    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U))
+    {
+        loops++;
+    }
 
     SystemCoreClockUpdate();
 }
@@ -140,7 +161,10 @@ int diag_rs485_main(void)
      *========================================================================*/
     basis_clock_168();
     basis_usart1();
-    for (k = 0U; k < 300000U; k++) { __NOP(); }
+    for (k = 0U; k < 300000U; k++)
+    {
+        __NOP();
+    }
 
     printf("\r\n\r\n=== diag_rs485 : RS485 回环自测 ===\r\n");
     printf("SystemCoreClock = %lu Hz\r\n", (unsigned long)SystemCoreClock);
@@ -166,7 +190,8 @@ int diag_rs485_main(void)
     /*==========================================================================
      * 3. 循环测试：每轮 发 8 字节 → 收回来对比
      *========================================================================*/
-    for (uint32_t round = 1U; round <= 5U; round++) {
+    for (uint32_t round = 1U; round <= 5U; round++)
+    {
         uint8_t  rx[64];
         uint32_t got = 0U;
         uint32_t waited;
@@ -180,7 +205,8 @@ int diag_rs485_main(void)
         /* --- 发送 --- */
         printf("[第 %lu 轮] 发送 %u 字节: ", (unsigned long)round,
                (unsigned)sizeof(tx_frame));
-        for (uint32_t i = 0U; i < sizeof(tx_frame); i++) {
+        for (uint32_t i = 0U; i < sizeof(tx_frame); i++)
+        {
             printf("%02X ", (unsigned)tx_frame[i]);
         }
         printf("\r\n");
@@ -189,7 +215,8 @@ int diag_rs485_main(void)
         printf("           发送返回 = %d（0 = 成功）\r\n", rc);
 
         /* --- 等接收：最多 300ms --- */
-        for (waited = 0U; waited < 300U; waited += 10U) {
+        for (waited = 0U; waited < 300U; waited += 10U)
+        {
             uint32_t n;
 
             watchdog_kick();
@@ -197,7 +224,8 @@ int diag_rs485_main(void)
             n = bsp_rs485_recv(rx + got, (uint32_t)(sizeof(rx) - got));
             got += n;
 
-            if (got >= sizeof(tx_frame)) {
+            if (got >= sizeof(tx_frame))
+            {
                 break;
             }
             Delay_ms(10U);
@@ -205,9 +233,11 @@ int diag_rs485_main(void)
 
         /* --- 对比 --- */
         printf("           收到 %lu 字节", (unsigned long)got);
-        if (got > 0U) {
+        if (got > 0U)
+        {
             printf(": ");
-            for (uint32_t i = 0U; (i < got) && (i < 16U); i++) {
+            for (uint32_t i = 0U; (i < got) && (i < 16U); i++)
+            {
                 printf("%02X ", (unsigned)rx[i]);
             }
         }
@@ -220,10 +250,14 @@ int diag_rs485_main(void)
             (rx[6] == tx_frame[6]) && (rx[7] == tx_frame[7])) {
             printf("           ★ 回环成功！收发完全一致\r\n\r\n");
             pass++;
-        } else if (got > 0U) {
+        }
+        else if (got > 0U)
+        {
             printf("           ★ 收到了，但内容和发送的不一致\r\n\r\n");
             fail++;
-        } else {
+        }
+        else
+        {
             printf("           ★ 一个字节都没收到\r\n\r\n");
             fail++;
         }
@@ -238,15 +272,20 @@ int diag_rs485_main(void)
     printf(" 回环自测结果：成功 %lu 轮 / 失败 %lu 轮\r\n",
            (unsigned long)pass, (unsigned long)fail);
 
-    if (pass == 5U) {
+    if (pass == 5U)
+    {
         printf("\r\n ★★★ 板子的 RS485 完全正常！\r\n");
         printf("     SP3485 + USART3 + DE 方向控制 都没问题。\r\n");
         printf("     → 之前第 10 项收不到，问题在【PC 适配器 / A-B 接线 / 总线】那一侧。\r\n");
-    } else if (pass > 0U) {
+    }
+    else if (pass > 0U)
+    {
         printf("\r\n ★ 部分成功（%lu/5）—— 可能是接触不良或总线干扰\r\n",
                (unsigned long)pass);
         printf("     检查 A-B 短接线是否插紧。\r\n");
-    } else {
+    }
+    else
+    {
         printf("\r\n ★ 全部失败 —— 问题在【板子】这一侧，排查顺序：\r\n");
         printf("     1) A 和 B 真的短接了吗？（用万用表通断档量）\r\n");
         printf("     2) P3 跳线在不在 RS485 一侧？\r\n");
@@ -258,7 +297,8 @@ int diag_rs485_main(void)
     /*==========================================================================
      * 5. 之后每秒打印一次状态，方便反复看
      *========================================================================*/
-    for (;;) {
+    for (;;)
+    {
         watchdog_kick();
         printf("[仍在运行] 可用 r 键重测（如果你回到自测菜单）\r\n");
         Delay_ms(5000U);

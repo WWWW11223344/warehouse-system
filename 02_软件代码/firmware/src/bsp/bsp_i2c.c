@@ -52,12 +52,12 @@ static uint8_t sda_read(void)
 static void i2c_delay(void)
 {
     volatile uint32_t i;
-		//防止编译优化把空循环优化掉
+        //防止编译优化把空循环优化掉
 
-    for (i = 0U; i < BSP_I2C_DELAY_LOOPS; i++) 
+    for (i = 0U; i < BSP_I2C_DELAY_LOOPS; i++)
     {
         __NOP();
-			//让循环体有一条指令，空指令
+            //让循环体有一条指令，空指令
     }
 }
 
@@ -67,9 +67,9 @@ static int i2c_wait_scl_high(void)
 {
     uint32_t loops = 0U;
 
-    while (scl_read() == 0U) 
+    while (scl_read() == 0U)
     {
-        if (++loops > BSP_I2C_SCL_WAIT_LOOPS) 
+        if (++loops > BSP_I2C_SCL_WAIT_LOOPS)
         {
             return BSP_I2C_ERR_TIMEOUT;
         }
@@ -88,7 +88,7 @@ static int i2c_start(void)
     i2c_delay();
 
     /* 空闲时两根线都该是高；有从机把它们拉死时不能硬发 START */
-    if ((sda_read() == 0U) || (scl_read() == 0U)) 
+    if ((sda_read() == 0U) || (scl_read() == 0U))
     {
         return BSP_I2C_ERR_BUS;
     }
@@ -119,13 +119,13 @@ static int i2c_write_byte(uint8_t byte)
     uint8_t i;
     uint8_t ack;
 
-    for (i = 0U; i < 8U; i++) 
+    for (i = 0U; i < 8U; i++)
     {
-        if ((byte & 0x80U) != 0U) 
+        if ((byte & 0x80U) != 0U)
         {
             sda_high();
-        } 
-        else 
+        }
+        else
         {
             sda_low();
         }
@@ -133,7 +133,7 @@ static int i2c_write_byte(uint8_t byte)
 
         i2c_delay();
         scl_high();
-        if (i2c_wait_scl_high() != BSP_I2C_OK) 
+        if (i2c_wait_scl_high() != BSP_I2C_OK)
         {
             return BSP_I2C_ERR_TIMEOUT;
         }
@@ -146,7 +146,7 @@ static int i2c_write_byte(uint8_t byte)
     sda_high();
     i2c_delay();
     scl_high();
-    if (i2c_wait_scl_high() != BSP_I2C_OK) 
+    if (i2c_wait_scl_high() != BSP_I2C_OK)
     {
         return BSP_I2C_ERR_TIMEOUT;
     }
@@ -167,18 +167,18 @@ static int i2c_read_byte(uint8_t *out, uint8_t ack)
 
     sda_high();         /* 释放 SDA，交给从机驱动 */
 
-    for (i = 0U; i < 8U; i++) 
+    for (i = 0U; i < 8U; i++)
     {
         byte = (uint8_t)(byte << 1);
 
         scl_high();
-        if (i2c_wait_scl_high() != BSP_I2C_OK) 
+        if (i2c_wait_scl_high() != BSP_I2C_OK)
         {
             return BSP_I2C_ERR_TIMEOUT;
         }
         i2c_delay();
 
-        if (sda_read() != 0U) 
+        if (sda_read() != 0U)
         {
             byte |= 0x01U;
         }
@@ -187,17 +187,17 @@ static int i2c_read_byte(uint8_t *out, uint8_t ack)
         i2c_delay();
     }
 
-    if (ack != 0U) 
+    if (ack != 0U)
     {
         sda_low();      /* ACK */
-    } 
-    else 
+    }
+    else
     {
         sda_high();     /* NACK */
     }
     i2c_delay();
     scl_high();
-    if (i2c_wait_scl_high() != BSP_I2C_OK) 
+    if (i2c_wait_scl_high() != BSP_I2C_OK)
     {
         return BSP_I2C_ERR_TIMEOUT;
     }
@@ -225,48 +225,48 @@ static int i2c_transfer_once(uint8_t dev_addr, const uint8_t *w, uint32_t wlen,
     int rc;
 
     rc = i2c_start();
-    if (rc != BSP_I2C_OK) 
+    if (rc != BSP_I2C_OK)
     {
         return rc;
     }
 
     rc = i2c_write_byte((uint8_t)((dev_addr << 1) | 0x00U));
-    if (rc != BSP_I2C_OK) 
+    if (rc != BSP_I2C_OK)
     {
         i2c_stop();
         return rc;
     }
 
-    for (i = 0U; i < wlen; i++) 
+    for (i = 0U; i < wlen; i++)
     {
         rc = i2c_write_byte(w[i]);
-        if (rc != BSP_I2C_OK) 
+        if (rc != BSP_I2C_OK)
         {
             i2c_stop();
             return rc;
         }
     }
 
-    if (rlen > 0U) 
+    if (rlen > 0U)
     {
         rc = i2c_start();                       /* 重复 START */
-        if (rc != BSP_I2C_OK) 
+        if (rc != BSP_I2C_OK)
         {
             i2c_stop();
             return rc;
         }
 
         rc = i2c_write_byte((uint8_t)((dev_addr << 1) | 0x01U));
-        if (rc != BSP_I2C_OK) 
+        if (rc != BSP_I2C_OK)
         {
             i2c_stop();
             return rc;
         }
 
-        for (i = 0U; i < rlen; i++) 
+        for (i = 0U; i < rlen; i++)
         {
             rc = i2c_read_byte(&r[i], (uint8_t)((i + 1U < rlen) ? 1U : 0U));
-            if (rc != BSP_I2C_OK) 
+            if (rc != BSP_I2C_OK)
             {
                 i2c_stop();
                 return rc;
@@ -283,7 +283,7 @@ static void i2c_stat(int rc)
 {
     s_i2c.last_error = (int32_t)rc;
 
-    if (rc == BSP_I2C_OK) 
+    if (rc == BSP_I2C_OK)
     {
         s_i2c.ok_count++;
         s_i2c.consecutive_errors = 0U;
@@ -295,13 +295,13 @@ static void i2c_stat(int rc)
     s_i2c.consecutive_errors++;
     s_i2c.valid = 0U;
 
-    if (rc == BSP_I2C_ERR_NACK) 
+    if (rc == BSP_I2C_ERR_NACK)
     {
         s_i2c.nack_count++;
-    } else if (rc == BSP_I2C_ERR_TIMEOUT) 
+    } else if (rc == BSP_I2C_ERR_TIMEOUT)
     {
         s_i2c.timeout_count++;
-    } else if (rc == BSP_I2C_ERR_BUS) 
+    } else if (rc == BSP_I2C_ERR_BUS)
     {
         s_i2c.bus_error_count++;
     }
@@ -314,24 +314,24 @@ static int i2c_transfer(uint8_t dev_addr, const uint8_t *w, uint32_t wlen,
 {
     int rc;
 
-    if (s_i2c.initialized == 0U) 
+    if (s_i2c.initialized == 0U)
     {
         return BSP_I2C_ERR_STATE;
     }
-    if ((dev_addr < BSP_I2C_ADDR_MIN) || (dev_addr > BSP_I2C_ADDR_MAX)) 
+    if ((dev_addr < BSP_I2C_ADDR_MIN) || (dev_addr > BSP_I2C_ADDR_MAX))
     {
         return BSP_I2C_ERR_PARAM;
     }
     /* 写了就要有数据，读了就要有缓冲 */
-    if (((wlen > 0U) && (w == NULL)) || ((rlen > 0U) && (r == NULL))) 
+    if (((wlen > 0U) && (w == NULL)) || ((rlen > 0U) && (r == NULL)))
     {
         return BSP_I2C_ERR_PARAM;
     }
 
     rc = i2c_transfer_once(dev_addr, w, wlen, r, rlen);
-    if (rc == BSP_I2C_ERR_BUS) 
+    if (rc == BSP_I2C_ERR_BUS)
     {
-        if (bsp_i2c_bus_recover() == BSP_I2C_OK) 
+        if (bsp_i2c_bus_recover() == BSP_I2C_OK)
         {
             rc = i2c_transfer_once(dev_addr, w, wlen, r, rlen);
         }
@@ -408,7 +408,8 @@ int bsp_i2c_bus_recover(void)
 {
     uint8_t i;
 
-    if (s_i2c.initialized == 0U) {
+    if (s_i2c.initialized == 0U)
+    {
         return BSP_I2C_ERR_STATE;
     }
 
@@ -416,14 +417,17 @@ int bsp_i2c_bus_recover(void)
     scl_high();
     i2c_delay();
 
-    for (i = 0U; i < BSP_I2C_RECOVER_CLOCKS; i++) {
-        if (sda_read() != 0U) {
+    for (i = 0U; i < BSP_I2C_RECOVER_CLOCKS; i++)
+    {
+        if (sda_read() != 0U)
+        {
             break;                  /* 从机已经放手，不用再打了 */
         }
         scl_low();
         i2c_delay();
         scl_high();
-        if (i2c_wait_scl_high() != BSP_I2C_OK) {
+        if (i2c_wait_scl_high() != BSP_I2C_OK)
+        {
             s_i2c.recover_count++;
             return BSP_I2C_ERR_BUS;
         }
@@ -437,7 +441,8 @@ int bsp_i2c_bus_recover(void)
 
     s_i2c.recover_count++;
 
-    if ((sda_read() == 0U) || (scl_read() == 0U)) {
+    if ((sda_read() == 0U) || (scl_read() == 0U))
+    {
         return BSP_I2C_ERR_BUS;     /* 还是拉不起来：查上拉、接线、器件 */
     }
     return BSP_I2C_OK;
@@ -449,7 +454,8 @@ int bsp_i2c_bus_recover(void)
  *==============================================================================*/
 int bsp_i2c_write(uint8_t dev_addr, const uint8_t *buf, uint32_t len)
 {
-    if ((buf == NULL) || (len == 0U)) {
+    if ((buf == NULL) || (len == 0U))
+    {
         return BSP_I2C_ERR_PARAM;
     }
     return i2c_transfer(dev_addr, buf, len, NULL, 0U);
@@ -468,7 +474,8 @@ int bsp_i2c_write_reg(uint8_t dev_addr, uint8_t reg, uint8_t value)
 
 int bsp_i2c_read_regs(uint8_t dev_addr, uint8_t reg, uint8_t *buf, uint32_t len)
 {
-    if ((buf == NULL) || (len == 0U)) {
+    if ((buf == NULL) || (len == 0U))
+    {
         return BSP_I2C_ERR_PARAM;
     }
     return i2c_transfer(dev_addr, &reg, 1U, buf, len);
@@ -477,7 +484,8 @@ int bsp_i2c_read_regs(uint8_t dev_addr, uint8_t reg, uint8_t *buf, uint32_t len)
 
 int bsp_i2c_read_direct(uint8_t dev_addr, uint8_t *buf, uint32_t len)
 {
-    if ((buf == NULL) || (len == 0U)) {
+    if ((buf == NULL) || (len == 0U))
+    {
         return BSP_I2C_ERR_PARAM;
     }
     /* 不发寄存器地址，直接"地址+读"然后连续读 */
@@ -496,21 +504,26 @@ int bsp_i2c_scan(uint8_t *found, uint32_t max_count, uint32_t *out_count)
     uint32_t addr;
     uint32_t n = 0U;
 
-    if (s_i2c.initialized == 0U) {
+    if (s_i2c.initialized == 0U)
+    {
         return BSP_I2C_ERR_STATE;
     }
 
-    for (addr = (uint32_t)BSP_I2C_ADDR_MIN; addr <= (uint32_t)BSP_I2C_ADDR_MAX; addr++) {
+    for (addr = (uint32_t)BSP_I2C_ADDR_MIN; addr <= (uint32_t)BSP_I2C_ADDR_MAX; addr++)
+    {
         /* 扫描用不带恢复重试的版本：一轮 100 多个地址，重试会把耗时拖很长 */
-        if (i2c_transfer_once((uint8_t)addr, NULL, 0U, NULL, 0U) == BSP_I2C_OK) {
-            if ((found != NULL) && (n < max_count)) {
+        if (i2c_transfer_once((uint8_t)addr, NULL, 0U, NULL, 0U) == BSP_I2C_OK)
+        {
+            if ((found != NULL) && (n < max_count))
+            {
                 found[n] = (uint8_t)addr;
             }
             n++;
         }
     }
 
-    if (out_count != NULL) {
+    if (out_count != NULL)
+    {
         *out_count = n;
     }
     return BSP_I2C_OK;
@@ -522,20 +535,26 @@ int bsp_i2c_scan(uint8_t *found, uint32_t max_count, uint32_t *out_count)
  *==============================================================================*/
 int bsp_i2c_poll(bsp_i2c_t *dev, uint32_t now_ms)
 {
-    if (dev == NULL) {
+    if (dev == NULL)
+    {
         return BSP_I2C_ERR_PARAM;
     }
-    if (dev->initialized == 0U) {
+    if (dev->initialized == 0U)
+    {
         return BSP_I2C_ERR_STATE;
     }
 
     /* 空闲时两根线都该被上拉拉高；都低 = 有器件把总线压住了。
      * 这里只报不做恢复：恢复会打时钟，可能干扰正在进行的传输。 */
-    if ((scl_read() == 0U) && (sda_read() == 0U)) {
-        if (dev->bus_low_flag == 0U) {
+    if ((scl_read() == 0U) && (sda_read() == 0U))
+    {
+        if (dev->bus_low_flag == 0U)
+        {
             dev->bus_low_flag     = 1U;
             dev->bus_low_since_ms = now_ms;
-        } else if ((now_ms - dev->bus_low_since_ms) > BSP_I2C_BUS_STUCK_MS) {
+        }
+        else if ((now_ms - dev->bus_low_since_ms) > BSP_I2C_BUS_STUCK_MS)
+        {
             dev->valid = 0U;
             dev->error_count++;
             dev->consecutive_errors++;

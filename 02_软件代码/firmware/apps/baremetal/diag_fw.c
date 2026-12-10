@@ -174,7 +174,10 @@ int diag_fw_main(void)
     if (bsp_flash_erase_sectors(SECTOR_APP_B, 2U) != 0)
     {
         printf("  °Ô ≤¡≥˝ ß∞‹£¨∫Û√Êµƒ≤‚ ‘∂ºŒﬁ“‚“Â£¨Õ£÷π\r\n");
-        for (;;) { Delay_ms(2000U); }
+        for (;;)
+        {
+            Delay_ms(2000U);
+        }
     }
     total++; pass += check("T1", FW_ERR_MAGIC);
 
@@ -187,7 +190,10 @@ int diag_fw_main(void)
     if (write_test_image() != 0)
     {
         printf("  °Ô –¥æµœÒ ß∞‹£¨Õ£÷π\r\n");
-        for (;;) { Delay_ms(2000U); }
+        for (;;)
+        {
+            Delay_ms(2000U);
+        }
     }
     total++; pass += check("T2", FW_OK);
 
@@ -218,7 +224,10 @@ int diag_fw_main(void)
     if (write_test_image() != 0)
     {
         printf("  °Ô ÷ÿ–¥ ß∞‹£¨Õ£÷π\r\n");
-        for (;;) { Delay_ms(2000U); }
+        for (;;)
+        {
+            Delay_ms(2000U);
+        }
     }
     total++; pass += check("T4", FW_OK);
 
@@ -238,7 +247,10 @@ int diag_fw_main(void)
     if (write_test_image() != 0)
     {
         printf("  °Ô ÷ÿ–¥ ß∞‹£¨Õ£÷π\r\n");
-        for (;;) { Delay_ms(2000U); }
+        for (;;)
+        {
+            Delay_ms(2000U);
+        }
     }
     total++; pass += check("T6", FW_OK);
 

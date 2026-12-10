@@ -56,9 +56,15 @@ static void basis_clock_168(void)
     int      hse_ok;
 
     RCC->CR |= RCC_CR_HSEON;
-    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U)) { loops++; }
+    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U))
+    {
+        loops++;
+    }
     hse_ok = ((RCC->CR & RCC_CR_HSERDY) != 0U) ? 1 : 0;
-    if (hse_ok == 0) { RCC->CR &= ~RCC_CR_HSEON; }
+    if (hse_ok == 0)
+    {
+        RCC->CR &= ~RCC_CR_HSEON;
+    }
 
     RCC_HCLKConfig(RCC_SYSCLK_Div1);
     RCC_PCLK1Config(RCC_HCLK_Div4);
@@ -67,27 +73,42 @@ static void basis_clock_168(void)
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_PWR, ENABLE);
     PWR_MainRegulatorModeConfig(PWR_Regulator_Voltage_Scale1);
     loops = 0U;
-    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U)) { loops++; }
+    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U))
+    {
+        loops++;
+    }
 
     FLASH_SetLatency(FLASH_Latency_5);
     FLASH_PrefetchBufferCmd(ENABLE);
     FLASH_InstructionCacheCmd(ENABLE);
     FLASH_DataCacheCmd(ENABLE);
 
-    if (hse_ok != 0) {
+    if (hse_ok != 0)
+    {
         RCC_PLLConfig(RCC_PLLSource_HSE, 8U, 336U, 2U, 7U);
-    } else {
+    }
+    else
+    {
         RCC_PLLConfig(RCC_PLLSource_HSI, 16U, 336U, 2U, 7U);
     }
 
     RCC_PLLCmd(ENABLE);
     loops = 0U;
-    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U)) { loops++; }
-    if ((RCC->CR & RCC_CR_PLLRDY) == 0U) { SystemCoreClock = 16000000U; return; }
+    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U))
+    {
+        loops++;
+    }
+    if ((RCC->CR & RCC_CR_PLLRDY) == 0U)
+    {
+        SystemCoreClock = 16000000U; return;
+    }
 
     RCC_SYSCLKConfig(RCC_SYSCLKSource_PLLCLK);
     loops = 0U;
-    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U)) { loops++; }
+    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U))
+    {
+        loops++;
+    }
 
     SystemCoreClockUpdate();
 }
@@ -145,7 +166,8 @@ static uint32_t s_scan_pass    = 0U;        /* 扫描轮数 */
 /* 把新数据追加到缓冲末尾；不够就整体前移 */
 static void lbuf_append(const uint8_t *p, uint32_t n)
 {
-    if (n >= LBUF_SIZE) {
+    if (n >= LBUF_SIZE)
+    {
         /* 新数据比缓冲还大：只留最后 LBUF_SIZE 字节 */
         p += (n - LBUF_SIZE);
         n  = LBUF_SIZE;
@@ -153,18 +175,22 @@ static void lbuf_append(const uint8_t *p, uint32_t n)
     }
 
     /* 空间不够就前移 */
-    while ((s_len + n) > LBUF_SIZE) {
+    while ((s_len + n) > LBUF_SIZE)
+    {
         uint32_t move = (s_len + n) - LBUF_SIZE;
-        if (move > s_len) {
+        if (move > s_len)
+        {
             move = s_len;
         }
-        for (uint32_t i = 0U; (i + move) < s_len; i++) {
+        for (uint32_t i = 0U; (i + move) < s_len; i++)
+        {
             s_lbuf[i] = s_lbuf[i + move];
         }
         s_len -= move;
     }
 
-    for (uint32_t i = 0U; i < n; i++) {
+    for (uint32_t i = 0U; i < n; i++)
+    {
         s_lbuf[s_len + i] = p[i];
     }
     s_len += n;
@@ -173,11 +199,13 @@ static void lbuf_append(const uint8_t *p, uint32_t n)
 /* 丢掉前 n 字节 */
 static void lbuf_drop(uint32_t n)
 {
-    if (n >= s_len) {
+    if (n >= s_len)
+    {
         s_len = 0U;
         return;
     }
-    for (uint32_t i = 0U; (i + n) < s_len; i++) {
+    for (uint32_t i = 0U; (i + n) < s_len; i++)
+    {
         s_lbuf[i] = s_lbuf[i + n];
     }
     s_len -= n;
@@ -192,7 +220,8 @@ static uint32_t pull_uart(void)
     uint8_t  tmp[128];
     uint32_t n = bsp_uart_read(BSP_UART_SENSOR, tmp, (uint32_t)sizeof(tmp));
 
-    if (n > 0U) {
+    if (n > 0U)
+    {
         lbuf_append(tmp, n);
         s_rx_total += n;
     }
@@ -213,7 +242,10 @@ int diag_ld2410_main(void)
      *========================================================================*/
     basis_clock_168();
     basis_usart1();
-    for (k = 0U; k < 300000U; k++) { __NOP(); }
+    for (k = 0U; k < 300000U; k++)
+    {
+        __NOP();
+    }
 
     printf("\r\n\r\n=== diag_ld2410 (clean) ===\r\n");
     printf("SystemCoreClock = %lu Hz\r\n", (unsigned long)SystemCoreClock);
@@ -233,7 +265,8 @@ int diag_ld2410_main(void)
     /*==========================================================================
      * 2. 主循环
      *========================================================================*/
-    for (;;) {
+    for (;;)
+    {
         watchdog_kick();
 
         (void)pull_uart();
@@ -243,7 +276,8 @@ int diag_ld2410_main(void)
             uint32_t i;
             uint32_t found = 0U;
 
-            for (i = 0U; (i + 3U) < s_len; i++) {
+            for (i = 0U; (i + 3U) < s_len; i++)
+            {
                 if ((s_lbuf[i]      == 0xF4U) && (s_lbuf[i + 1U] == 0xF3U) &&
                     (s_lbuf[i + 2U] == 0xF2U) && (s_lbuf[i + 3U] == 0xF1U)) {
                     found = 1U;
@@ -251,27 +285,38 @@ int diag_ld2410_main(void)
                 }
             }
 
-            if (found == 0U) {
+            if (found == 0U)
+            {
                 /* 没找到：留最后 3 字节（可能是被截断的帧头），其余丢掉 */
-                if (s_len > 3U) {
+                if (s_len > 3U)
+                {
                     lbuf_drop(s_len - 3U);
                 }
-            } else {
+            }
+            else
+            {
                 /* 丢掉帧头之前的垃圾 */
-                if (i > 0U) {
+                if (i > 0U)
+                {
                     lbuf_drop(i);
                 }
 
                 /* 帧头 4 + 长度 2 = 6 */
-                if (s_len < 6U) {
+                if (s_len < 6U)
+                {
                     /* 等更多数据 */
-                } else {
+                }
+                else
+                {
                     uint32_t len = (uint32_t)s_lbuf[4] |
                                    ((uint32_t)s_lbuf[5] << 8);
 
-                    if ((len == 0U) || (len > 200U)) {
+                    if ((len == 0U) || (len > 200U))
+                    {
                         lbuf_drop(1U);          /* 假帧头 */
-                    } else if (s_len < (6U + len + 4U)) {
+                    }
+                    else if (s_len < (6U + len + 4U))
+                    {
                         /* 等更多数据 */
                     } else if ((s_lbuf[6U + len]      != 0xF8U) ||
                                (s_lbuf[6U + len + 1U] != 0xF7U) ||
@@ -279,11 +324,14 @@ int diag_ld2410_main(void)
                                (s_lbuf[6U + len + 3U] != 0xF5U)) {
                         s_tail_bad++;
                         lbuf_drop(1U);          /* 帧尾不对，丢 1 字节重找 */
-                    } else {
+                    }
+                    else
+                    {
                         /* ★ 校验通过 */
                         s_frames_ok++;
 
-                        if ((len >= 13U) && (s_lbuf[6U] == 0x02U)) {
+                        if ((len >= 13U) && (s_lbuf[6U] == 0x02U))
+                        {
                             /* ★ 字段位置（已用"打印整帧字节"实测核对）：
                              *
                              *   整帧 = 帧头4 + 长度2 + 载荷13 + 帧尾4 = 23 字节
@@ -319,7 +367,8 @@ int diag_ld2410_main(void)
 
                             s_frames_target++;
 
-                            switch (state) {
+                            switch (state)
+                            {
                             case 0U: st = "无人";              break;
                             case 1U: st = "有人-移动";          break;
                             case 2U: st = "有人-静止";          break;
@@ -336,11 +385,13 @@ int diag_ld2410_main(void)
                             /* ★ 调试：打印整帧每个字节的下标和值（前 3 帧） */
                             {
                                 static uint32_t dbg_n = 0U;
-                                if (dbg_n < 3U) {
+                                if (dbg_n < 3U)
+                                {
                                     dbg_n++;
                                     printf("    [整帧] 共 %u 字节\r\n",
                                            (unsigned)(6U + len + 4U));
-                                    for (uint32_t j = 0U; j < (6U + len + 4U); j++) {
+                                    for (uint32_t j = 0U; j < (6U + len + 4U); j++)
+                                    {
                                         printf("      [%02lu] = %02X\r\n",
                                                (unsigned long)j,
                                                (unsigned)s_lbuf[j]);
@@ -358,7 +409,8 @@ int diag_ld2410_main(void)
 
         /* ---- 每秒打印一次统计 ---- */
         tick++;
-        if (tick >= 50U) {
+        if (tick >= 50U)
+        {
             tick = 0U;
             s_scan_pass++;
 
@@ -370,11 +422,15 @@ int diag_ld2410_main(void)
                    (unsigned long)s_frames_target,
                    (unsigned long)s_tail_bad);
 
-            if (s_rx_total == 0U) {
+            if (s_rx_total == 0U)
+            {
                 printf("   ★ 一个字节都没收到：查 VCC(5V) / TX->PA3 / GND\r\n");
-            } else if (s_frames_ok == 0U) {
+            }
+            else if (s_frames_ok == 0U)
+            {
                 printf("   收到数据但没找到合法帧，缓冲前 16 字节: ");
-                for (uint32_t j = 0U; (j < 16U) && (j < s_len); j++) {
+                for (uint32_t j = 0U; (j < 16U) && (j < s_len); j++)
+                {
                     printf("%02X ", (unsigned)s_lbuf[j]);
                 }
                 printf("\r\n");

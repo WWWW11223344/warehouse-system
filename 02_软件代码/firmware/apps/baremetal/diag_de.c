@@ -51,9 +51,15 @@ static void basis_clock_168(void)
     int      hse_ok;
 
     RCC->CR |= RCC_CR_HSEON;
-    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U)) { loops++; }
+    while (((RCC->CR & RCC_CR_HSERDY) == 0U) && (loops < 0x0500U))
+    {
+        loops++;
+    }
     hse_ok = ((RCC->CR & RCC_CR_HSERDY) != 0U) ? 1 : 0;
-    if (hse_ok == 0) { RCC->CR &= ~RCC_CR_HSEON; }
+    if (hse_ok == 0)
+    {
+        RCC->CR &= ~RCC_CR_HSEON;
+    }
 
     RCC_HCLKConfig(RCC_SYSCLK_Div1);
     RCC_PCLK1Config(RCC_HCLK_Div4);
@@ -62,27 +68,42 @@ static void basis_clock_168(void)
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_PWR, ENABLE);
     PWR_MainRegulatorModeConfig(PWR_Regulator_Voltage_Scale1);
     loops = 0U;
-    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U)) { loops++; }
+    while ((PWR_GetFlagStatus(PWR_FLAG_VOSRDY) == RESET) && (loops < 0x100000U))
+    {
+        loops++;
+    }
 
     FLASH_SetLatency(FLASH_Latency_5);
     FLASH_PrefetchBufferCmd(ENABLE);
     FLASH_InstructionCacheCmd(ENABLE);
     FLASH_DataCacheCmd(ENABLE);
 
-    if (hse_ok != 0) {
+    if (hse_ok != 0)
+    {
         RCC_PLLConfig(RCC_PLLSource_HSE, 8U, 336U, 2U, 7U);
-    } else {
+    }
+    else
+    {
         RCC_PLLConfig(RCC_PLLSource_HSI, 16U, 336U, 2U, 7U);
     }
 
     RCC_PLLCmd(ENABLE);
     loops = 0U;
-    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U)) { loops++; }
-    if ((RCC->CR & RCC_CR_PLLRDY) == 0U) { SystemCoreClock = 16000000U; return; }
+    while (((RCC->CR & RCC_CR_PLLRDY) == 0U) && (loops < 0x10000U))
+    {
+        loops++;
+    }
+    if ((RCC->CR & RCC_CR_PLLRDY) == 0U)
+    {
+        SystemCoreClock = 16000000U; return;
+    }
 
     RCC_SYSCLKConfig(RCC_SYSCLKSource_PLLCLK);
     loops = 0U;
-    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U)) { loops++; }
+    while ((RCC_GetSYSCLKSource() != 0x08U) && (loops < 0x10000U))
+    {
+        loops++;
+    }
 
     SystemCoreClockUpdate();
 }
@@ -287,12 +308,15 @@ static void cand_release(const de_cand_t *c)
 int diag_de_main(void)
 {
     volatile uint32_t k;
-    static const uint8_t fa[8] = { 0x55U,0x55U,0x55U,0x55U,0x55U,0x55U,0x55U,0x55U };
-    static const uint8_t fb[8] = { 0xAAU,0xAAU,0xAAU,0xAAU,0xAAU,0xAAU,0xAAU,0xAAU };
+    static const uint8_t fa[8] = { 0x55U, 0x55U, 0x55U, 0x55U, 0x55U, 0x55U, 0x55U, 0x55U };
+    static const uint8_t fb[8] = { 0xAAU, 0xAAU, 0xAAU, 0xAAU, 0xAAU, 0xAAU, 0xAAU, 0xAAU };
 
     basis_clock_168();
     basis_usart1();
-    for (k = 0U; k < 300000U; k++) { __NOP(); }
+    for (k = 0U; k < 300000U; k++)
+    {
+        __NOP();
+    }
 
     (void)bsp_gpio_init();
     (void)bsp_uart_init();
@@ -313,8 +337,10 @@ int diag_de_main(void)
     printf("3 秒后开始...\r\n\r\n");
     Delay_ms(3000U);
 
-    for (;;) {
-        for (uint32_t i = 0U; i < DE_CAND_COUNT; i++) {
+    for (;;)
+    {
+        for (uint32_t i = 0U; i < DE_CAND_COUNT; i++)
+        {
             const de_cand_t *c = &s_de_cand[i];
 
             watchdog_kick();
@@ -327,7 +353,8 @@ int diag_de_main(void)
             /* --- 拉高 2 秒，期间持续发数据 --- */
             printf("   拉【高】2 秒 (A 的电压在跳吗?) ...  ");
             GPIO_SetBits(c->port, c->pin);
-            for (uint32_t t = 0U; t < 20U; t++) {
+            for (uint32_t t = 0U; t < 20U; t++)
+            {
                 watchdog_kick();
                 (void)bsp_rs485_send(((t & 1U) == 0U) ? fa : fb, 8U, 50U);
                 Delay_ms(100U);
@@ -337,7 +364,8 @@ int diag_de_main(void)
             /* --- 拉低 2 秒，期间持续发数据 --- */
             printf("   拉【低】2 秒 (A 的电压在跳吗?) ...  ");
             GPIO_ResetBits(c->port, c->pin);
-            for (uint32_t t = 0U; t < 20U; t++) {
+            for (uint32_t t = 0U; t < 20U; t++)
+            {
                 watchdog_kick();
                 (void)bsp_rs485_send(((t & 1U) == 0U) ? fa : fb, 8U, 50U);
                 Delay_ms(100U);
@@ -351,6 +379,9 @@ int diag_de_main(void)
                (unsigned long)DE_CAND_COUNT);
         printf("请告诉我：哪个候选在【拉高】时 A 的电压开始跳动？\r\n");
         printf("\r\n8 秒后开始下一轮...\r\n\r\n");
-        for (uint32_t t = 0U; t < 80U; t++) { watchdog_kick(); Delay_ms(100U); }
+        for (uint32_t t = 0U; t < 80U; t++)
+        {
+            watchdog_kick(); Delay_ms(100U);
+        }
     }
 }

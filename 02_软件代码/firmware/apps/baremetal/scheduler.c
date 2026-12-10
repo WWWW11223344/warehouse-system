@@ -59,7 +59,8 @@ static uint32_t dwt_us(uint32_t cycles)
     /* 168MHz 下每微秒 168 个周期；先除后乘，避免 cycles*1000000 溢出 */
     uint32_t per_us = SystemCoreClock / 1000000U;
 
-    if (per_us == 0U) {
+    if (per_us == 0U)
+    {
         return 0U;
     }
     return cycles / per_us;
@@ -71,10 +72,12 @@ static uint32_t dwt_us(uint32_t cycles)
  *==============================================================================*/
 static sched_task_t *task_of(sched_handle_t h)
 {
-    if ((h == SCHED_INVALID_HANDLE) || ((uint32_t)h > SCHED_MAX_TASKS)) {
+    if ((h == SCHED_INVALID_HANDLE) || ((uint32_t)h > SCHED_MAX_TASKS))
+    {
         return NULL;
     }
-    if (s_tasks[h - 1U].used == 0U) {
+    if (s_tasks[h - 1U].used == 0U)
+    {
         return NULL;
     }
     return &s_tasks[h - 1U];
@@ -86,7 +89,8 @@ static sched_task_t *task_of(sched_handle_t h)
  *==============================================================================*/
 void sched_init(void)
 {
-    for (uint32_t i = 0U; i < SCHED_MAX_TASKS; i++) {
+    for (uint32_t i = 0U; i < SCHED_MAX_TASKS; i++)
+    {
         s_tasks[i].cb        = NULL;
         s_tasks[i].name      = NULL;
         s_tasks[i].period_ms = 0U;
@@ -112,19 +116,23 @@ void sched_init(void)
 int sched_add(uint32_t period_ms, sched_callback_t cb, const char *name,
               sched_handle_t *out_handle)
 {
-    if ((cb == NULL) || (period_ms == 0U)) {
+    if ((cb == NULL) || (period_ms == 0U))
+    {
         return SCHED_ERR_PARAM;
     }
 
     /* 找第一个空槽 */
     uint32_t idx = SCHED_MAX_TASKS;
-    for (uint32_t i = 0U; i < SCHED_MAX_TASKS; i++) {
-        if (s_tasks[i].used == 0U) {
+    for (uint32_t i = 0U; i < SCHED_MAX_TASKS; i++)
+    {
+        if (s_tasks[i].used == 0U)
+        {
             idx = i;
             break;
         }
     }
-    if (idx >= SCHED_MAX_TASKS) {
+    if (idx >= SCHED_MAX_TASKS)
+    {
         return SCHED_ERR_FULL;
     }
 
@@ -138,7 +146,8 @@ int sched_add(uint32_t period_ms, sched_callback_t cb, const char *name,
     s_tasks[idx].enabled   = 1U;
     s_tasks[idx].used      = 1U;
 
-    if (out_handle != NULL) {
+    if (out_handle != NULL)
+    {
         *out_handle = (sched_handle_t)(idx + 1U);
     }
     return SCHED_OK;
@@ -152,7 +161,8 @@ void sched_enable(sched_handle_t h, uint8_t enable)
 {
     sched_task_t *t = task_of(h);
 
-    if (t == NULL) {
+    if (t == NULL)
+    {
         return;
     }
     t->enabled = (enable != 0U) ? 1U : 0U;
@@ -168,7 +178,8 @@ void sched_set_period(sched_handle_t h, uint32_t period_ms)
 {
     sched_task_t *t = task_of(h);
 
-    if ((t == NULL) || (period_ms == 0U)) {
+    if ((t == NULL) || (period_ms == 0U))
+    {
         return;
     }
     t->period_ms = period_ms;
@@ -183,10 +194,12 @@ void sched_tick_isr(void)
 {
     s_now_ms++;
 
-    for (uint32_t i = 0U; i < SCHED_MAX_TASKS; i++) {
+    for (uint32_t i = 0U; i < SCHED_MAX_TASKS; i++)
+    {
         sched_task_t *t = &s_tasks[i];
 
-        if ((t->used == 0U) || (t->enabled == 0U)) {
+        if ((t->used == 0U) || (t->enabled == 0U))
+        {
             continue;
         }
         if (t->period_ms == 0U) {                    /* 防御：0 周期会死循环 */
@@ -197,13 +210,15 @@ void sched_tick_isr(void)
             continue;
         }
 
-        if (t->pending != 0U) {
+        if (t->pending != 0U)
+        {
             /* 上一拍还没被主循环执行（主循环被卡住）：这一拍丢掉，只记数 */
             t->missed++;
         }
 
         /* ★ 一次性跳过所有已到期的拍：卡了 100ms 也不要补跑 100 次 */
-        do {
+        do
+        {
             t->next_run += t->period_ms;
         } while ((int32_t)(s_now_ms - t->next_run) >= 0);
 
@@ -222,17 +237,20 @@ void sched_run(void)
     DWT->CYCCNT = 0U;
     DWT->CTRL  |= DWT_CTRL_CYCCNTENA_Msk;            /* bsp_clock_verify 可能关过 */
 
-    for (uint32_t i = 0U; i < SCHED_MAX_TASKS; i++) {
+    for (uint32_t i = 0U; i < SCHED_MAX_TASKS; i++)
+    {
         sched_task_t *t = &s_tasks[i];
 
-        if ((t->used == 0U) || (t->pending == 0U) || (t->enabled == 0U)) {
+        if ((t->used == 0U) || (t->pending == 0U) || (t->enabled == 0U))
+        {
             continue;
         }
 
         /* ★ 先清 pending 再执行：反过来的话，执行期间中断又置的位会被这轮吞掉 */
         t->pending = 0U;
 
-        if (t->cb != NULL) {
+        if (t->cb != NULL)
+        {
             t->cb(now);
         }
         t->run_count++;
@@ -249,11 +267,13 @@ void sched_run_now(sched_handle_t h)
 {
     sched_task_t *t = task_of(h);
 
-    if (t == NULL) {
+    if (t == NULL)
+    {
         return;
     }
     t->pending = 0U;
-    if (t->cb != NULL) {
+    if (t->cb != NULL)
+    {
         t->cb(s_now_ms);
     }
     t->run_count++;
@@ -293,10 +313,12 @@ void sched_dump(void)
            (unsigned)s_now_ms, (unsigned)s_last_run_us);
     printf(" h  en  name              period   next    run  miss\r\n");
 
-    for (uint32_t i = 0U; i < SCHED_MAX_TASKS; i++) {
+    for (uint32_t i = 0U; i < SCHED_MAX_TASKS; i++)
+    {
         sched_task_t *t = &s_tasks[i];
 
-        if (t->used == 0U) {
+        if (t->used == 0U)
+        {
             continue;
         }
         printf(" %-2u %-3u %-16s %6u %6u %6u %5u\r\n",

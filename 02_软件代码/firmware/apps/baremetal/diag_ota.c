@@ -152,19 +152,28 @@ int diag_ota_main(void)
     if (bsp_flash_erase_sector(SECTOR_APP_B) != 0)
     {
         printf("      ¡ï ²Á S7 Ê§°Ü£¬Í£Ö¹\r\n");
-        for (;;) { Delay_ms(2000U); }
+        for (;;)
+        {
+            Delay_ms(2000U);
+        }
     }
     if (bsp_flash_erase_sector(SECTOR_APP_B + 1U) != 0)
     {
         printf("      ¡ï ²Á S8 Ê§°Ü£¬Í£Ö¹\r\n");
-        for (;;) { Delay_ms(2000U); }
+        for (;;)
+        {
+            Delay_ms(2000U);
+        }
     }
 
     printf("      Ð´¹Ì¼þÍ· ¡­¡­\r\n");
     if (bsp_flash_write(ADDR_APP_B, &hdr, FW_HEADER_SIZE) != 0)
     {
         printf("      ¡ï Ð´Í·Ê§°Ü£¬Í£Ö¹\r\n");
-        for (;;) { Delay_ms(2000U); }
+        for (;;)
+        {
+            Delay_ms(2000U);
+        }
     }
 
     printf("      Ð´Êý¾Ý %lu ×Ö½Ú ¡­¡­\r\n", (unsigned long)OTA_TEST_LEN);
@@ -180,7 +189,10 @@ int diag_ota_main(void)
         if (bsp_flash_write(ADDR_APP_B + FW_HEADER_SIZE + off, buf, n) != 0)
         {
             printf("      ¡ï Ð´Êý¾ÝÊ§°Ü£¬Æ«ÒÆ %lu\r\n", (unsigned long)off);
-            for (;;) { Delay_ms(2000U); }
+            for (;;)
+            {
+                Delay_ms(2000U);
+            }
         }
     }
 
@@ -196,7 +208,10 @@ int diag_ota_main(void)
     if (fst != FW_OK)
     {
         printf("      ¡ï ×Ô¼ìÊ§°Ü£¬²»ÖÃÉý¼¶±êÖ¾£¨·ñÔò Bootloader »á¾Ü¾ø°áÔË£©\r\n");
-        for (;;) { Delay_ms(2000U); }
+        for (;;)
+        {
+            Delay_ms(2000U);
+        }
     }
 
     /*--------------------------------------------------------------------------
@@ -212,7 +227,10 @@ int diag_ota_main(void)
     if (param_save(&p) != 0)
     {
         printf("      ¡ï param_save Ê§°Ü£¬Í£Ö¹\r\n");
-        for (;;) { Delay_ms(2000U); }
+        for (;;)
+        {
+            Delay_ms(2000U);
+        }
     }
 
     /* »Ø¶ÁÈ·ÈÏ */

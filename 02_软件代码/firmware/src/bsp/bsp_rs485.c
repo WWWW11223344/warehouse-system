@@ -23,7 +23,7 @@ static void dir_setup_delay(void)
 {
     volatile uint32_t i;
 
-    for (i = 0U; i < BSP_RS485_DIR_SETUP_LOOPS; i++) 
+    for (i = 0U; i < BSP_RS485_DIR_SETUP_LOOPS; i++)
     {
         __NOP();
     }
@@ -43,7 +43,7 @@ static void de_set(uint8_t enable)
  *==============================================================================*/
 int bsp_rs485_set_direction(uint8_t tx)
 {
-    if (s_rs485.initialized == 0U) 
+    if (s_rs485.initialized == 0U)
     {
         return BSP_RS485_ERR_STATE;
     }
@@ -65,14 +65,14 @@ int bsp_rs485_init(uint32_t baudrate)
 {
     int rc;
 
-    if (baudrate == 0U) 
+    if (baudrate == 0U)
     {
         baudrate = BSP_RS485_BAUD_DEFAULT;
     }
 
     /* ★ DE 只是个普通 GPIO：bsp_gpio_init() 没跑过的话它根本不是输出，
      *   方向控制会静默失效 —— 表现是"能收不能发"，或者干脆一直占着总线。 */
-    if (bsp_gpio_is_ready() == 0U) 
+    if (bsp_gpio_is_ready() == 0U)
     {
         return BSP_RS485_ERR_STATE;
     }
@@ -84,7 +84,7 @@ int bsp_rs485_init(uint32_t baudrate)
 
     /* USART3 接的就是板载 SP3485。?? DE 引脚待实测，见 bsp_gpio.h */
     rc = bsp_uart_port_init(BSP_UART_BUS, baudrate);
-    if (rc != BSP_UART_OK) 
+    if (rc != BSP_UART_OK)
     {
         return BSP_RS485_ERR_STATE;
     }
@@ -123,15 +123,15 @@ int bsp_rs485_send(const uint8_t *data, uint32_t len, uint32_t timeout_ms)
 {
     int rc;
 
-    if ((data == NULL) || (len == 0U)) 
+    if ((data == NULL) || (len == 0U))
     {
         return BSP_RS485_ERR_PARAM;
     }
-    if (s_rs485.initialized == 0U) 
+    if (s_rs485.initialized == 0U)
     {
         return BSP_RS485_ERR_STATE;
     }
-    if (timeout_ms == 0U) 
+    if (timeout_ms == 0U)
     {
         timeout_ms = BSP_RS485_TX_TIMEOUT_MS;
     }
@@ -156,7 +156,7 @@ int bsp_rs485_send(const uint8_t *data, uint32_t len, uint32_t timeout_ms)
 
     /* 4) 发数据（内部轮询 TXE） */
     rc = bsp_uart_write(BSP_UART_BUS, data, len, timeout_ms);
-    if (rc != BSP_UART_OK) 
+    if (rc != BSP_UART_OK)
     {
         s_rs485.tx_timeout_count++;
         s_rs485.error_count++;
@@ -176,7 +176,7 @@ int bsp_rs485_send(const uint8_t *data, uint32_t len, uint32_t timeout_ms)
     de_set(0U);
     bsp_uart_rx_resume(BSP_UART_BUS);   /* ★ 恢复接收中断，否则再也收不到 */
 
-    if (rc != BSP_UART_OK) 
+    if (rc != BSP_UART_OK)
     {
         s_rs485.tx_timeout_count++;
         s_rs485.error_count++;
@@ -204,7 +204,7 @@ int bsp_rs485_send(const uint8_t *data, uint32_t len, uint32_t timeout_ms)
  *==============================================================================*/
 uint32_t bsp_rs485_recv(uint8_t *buf, uint32_t max_len)
 {
-    if (buf == NULL) 
+    if (buf == NULL)
     {
         return 0U;
     }
@@ -233,11 +233,11 @@ int bsp_rs485_poll(bsp_rs485_t *dev, uint32_t now_ms)
 
     (void)now_ms;
 
-    if (dev == NULL) 
+    if (dev == NULL)
     {
         return BSP_RS485_ERR_PARAM;
     }
-    if (dev->initialized == 0U) 
+    if (dev->initialized == 0U)
     {
         return BSP_RS485_ERR_STATE;
     }
@@ -246,7 +246,7 @@ int bsp_rs485_poll(bsp_rs485_t *dev, uint32_t now_ms)
      * ?? DE 引脚待实测；这里老报不符就先怀疑 BSP_RS485_DE_PIN 接错了。 */
     expect_level = (uint8_t)((dev->de_asserted != 0U) ? BSP_RS485_DE_ACTIVE_HIGH
                                                       : (1U - BSP_RS485_DE_ACTIVE_HIGH));
-    if (bsp_gpio_rs485_de_level() != expect_level) 
+    if (bsp_gpio_rs485_de_level() != expect_level)
     {
         dev->de_mismatch_count++;
         dev->error_count++;
@@ -258,7 +258,7 @@ int bsp_rs485_poll(bsp_rs485_t *dev, uint32_t now_ms)
     /* 本版本的 send() 是阻塞的，返回前一定把 DE 放下了。
      * poll 还能看到"发送态"，说明上次发送没走完 —— 总线正被我们占死，
      * 立刻放回接收，否则整条 485 上谁都发不出话。 */
-    if (dev->de_asserted != 0U) 
+    if (dev->de_asserted != 0U)
     {
         de_set(0U);
         dev->error_count++;

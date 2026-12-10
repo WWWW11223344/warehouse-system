@@ -31,10 +31,12 @@ static void watchdog_fault_clear(void)
 {
     uint16_t cur = FAULT_NONE;
 
-    if (reg_map_read(REG_FAULT_CODE, &cur) != 0) {
+    if (reg_map_read(REG_FAULT_CODE, &cur) != 0)
+    {
         return;
     }
-    if (cur == FAULT_WATCHDOG) {
+    if (cur == FAULT_WATCHDOG)
+    {
         reg_map_set_fault(FAULT_NONE);
     }
 }
@@ -45,7 +47,8 @@ static void watchdog_fault_clear(void)
  *==============================================================================*/
 void health_init(void)
 {
-    for (uint32_t i = 0U; i < HEALTH_MOD_COUNT; i++) {
+    for (uint32_t i = 0U; i < HEALTH_MOD_COUNT; i++)
+    {
         s_last_report[i] = 0U;
         s_reported[i]    = 0U;
     }
@@ -63,7 +66,8 @@ void health_init(void)
  *==============================================================================*/
 void health_report(health_module_t id, uint32_t now_ms)
 {
-    if ((uint32_t)id >= HEALTH_MOD_COUNT) {
+    if ((uint32_t)id >= HEALTH_MOD_COUNT)
+    {
         return;
     }
     s_last_report[id] = now_ms;
@@ -89,27 +93,34 @@ void health_step(uint32_t now_ms)
 
     status_led_heartbeat(now_ms);       /* 顺带证明调度器还在跑 */
 
-    for (uint32_t i = 0U; i < HEALTH_MOD_COUNT; i++) {
-        if ((s_required & (1U << i)) == 0U) {
+    for (uint32_t i = 0U; i < HEALTH_MOD_COUNT; i++)
+    {
+        if ((s_required & (1U << i)) == 0U)
+        {
             continue;                   /* 没要求它报，跳过 */
         }
         /* 一次都没报过（上电初期）也算超时：宁可不喂狗，等它第一次报 */
-        if (s_reported[i] == 0U) {
+        if (s_reported[i] == 0U)
+        {
             all_fresh = 0U;
             break;
         }
         /* ★ 有符号差值，回绕安全 */
-        if ((int32_t)(now_ms - s_last_report[i]) > (int32_t)HEALTH_TIMEOUT_MS) {
+        if ((int32_t)(now_ms - s_last_report[i]) > (int32_t)HEALTH_TIMEOUT_MS)
+        {
             all_fresh = 0U;
             break;
         }
     }
 
-    if (all_fresh != 0U) {
+    if (all_fresh != 0U)
+    {
         s_ok = 1U;
         watchdog_fault_clear();
         watchdog_feed(now_ms);
-    } else {
+    }
+    else
+    {
         s_ok = 0U;
         s_timeout_count++;
 
