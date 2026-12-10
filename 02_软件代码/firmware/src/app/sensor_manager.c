@@ -65,7 +65,9 @@
 #define MQ2_PORT                GPIOA
 #define MQ2_PIN                 GPIO_Pin_5
 #define MQ2_PERIOD_MS           500U
-#define MQ2_SMOKE_THRESHOLD     1500U    /* 2026-12-10 实测基线 973，按 基线+50% 取 1500；未做实烟标定 */
+/* 烟雾阈值：2026-12-10 实测清洁空气基线 adc = 780~970（两轮，随预热继续下漂）。
+ * 取 1500 约合 1.21V，为基线的 1.6~1.9 倍；未做实烟标定，现场定值后改这里。 */
+#define MQ2_SMOKE_THRESHOLD     1500U
 #define MQ2_MIN_VALID_RAW       20U      /* 低于此值认为没接/悬空 */
 #define MQ2_CONFIRM_COUNT       3U       /* 连续几次超阈值才判"有烟" */
 #define MQ2_CLEAR_COUNT         3U       /* 连续几次低于阈值才判"无烟" */
