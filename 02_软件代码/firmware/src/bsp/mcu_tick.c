@@ -1,6 +1,13 @@
 /*==============================================================================
  * mcu_tick.c
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : DWT 微秒/毫秒延时
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/src/bsp/
  * 作用：DWT 微秒/毫秒延时
  *

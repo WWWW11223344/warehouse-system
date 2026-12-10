@@ -1,6 +1,14 @@
 /*==============================================================================
  * diag_bsp.c  —— 二分法诊断：定位 bsp_xxx_init() 里哪个崩了
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : 二分法诊断：定位 bsp_xxx_init() 里哪个崩了
+ * Testing  : 调测程序（依据规范 7-3 / 7-12，不计入产品代码）
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 【背景】
  *   已知：
  *     模式 1（diag_simple.c）：HSE 168MHz + 直接配 USART1 + 发 'Z'  -> ? 正常

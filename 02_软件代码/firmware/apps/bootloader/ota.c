@@ -1,6 +1,13 @@
 /*==============================================================================
  * ota.c
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : B 区 → A 区 搬运实现
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/apps/bootloader/
  * 作用：B 区 → A 区 搬运实现
  *

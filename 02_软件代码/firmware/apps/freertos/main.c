@@ -1,6 +1,13 @@
 /*==============================================================================
  * main.c
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : 初始化 -> 建 IPC -> 建任务 -> 启动调度器
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/apps/freertos/ · 二阶段
  * 作用：初始化 -> 建 IPC -> 建任务 -> 启动调度器
  *
@@ -78,7 +85,7 @@ int main(void)
     (void)bsp_uart_init();
 
     printf("\r\n\r\n========================================\r\n");
-    printf(" 仓储监控 STM32F407 从站（FreeRTOS 版OTA固件测试‐r\n");
+    printf(" 仓储监控 STM32F407 从站（FreeRTOS 版）OTA固件测试\r\n");
     printf(" SYSCLK = %lu Hz\r\n", (unsigned long)SystemCoreClock);
 
     cause = bsp_clock_get_reset_cause();

@@ -1,6 +1,13 @@
 /*==============================================================================
  * scheduler.h
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : 软件任务调度器：SysTick 1ms 节拍 + 静态任务表 + 周期回调
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/apps/baremetal/ · 裸机应用（一阶段，不用 RTOS）
  * 作用：软件任务调度器：SysTick 1ms 节拍 + 静态任务表 + 周期回调
  *

@@ -1,6 +1,14 @@
 /*==============================================================================
  * diag_param.c  —— 分步诊断 13：Flash 分区与参数区自测（Bootloader Step 1）
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : 验证 bsp_flash 的擦除/写入/CRC 正确，且参数区断电后能保持
+ * Testing  : 调测程序（依据规范 7-3 / 7-12，不计入产品代码）
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/apps/baremetal/ · 一阶段（裸机）
  * 作用：验证 bsp_flash 的擦除/写入/CRC 正确，且参数区断电后能保持
  *

@@ -1,6 +1,13 @@
 /**
   ******************************************************************************
   * @file    Project/STM32F4xx_StdPeriph_Templates/stm32f4xx_it.h
+  * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+  * Author   : WXY666
+  * Version  : V1.0
+  * Date     : 2026-12-10
+  * Function : STM32F4xx 中断服务函数声明（ST 标准外设库模板）
+  * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+  *
   * @author  MCD Application Team
   * @version V1.4.0
   * @date    04-August-2014

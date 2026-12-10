@@ -1,6 +1,13 @@
 /*==============================================================================
  * actuator_manager.c
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : 执行器实现：请求 -> 校验 -> 调驱动 -> 同步 reg_map
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/src/app/ · 业务逻辑（与 RTOS 无关，纯回调式）
  * 作用：执行器实现：请求 -> 校验 -> 调驱动 -> 同步 reg_map
  *

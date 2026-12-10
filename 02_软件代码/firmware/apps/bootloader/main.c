@@ -1,6 +1,13 @@
 /*==============================================================================
  * main.c  ——  Bootloader（Step 5：校验 B 区 → 搬运到 A 区 → 跳转）
  *
+ * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
+ * Author   : WXY666
+ * Version  : V1.0
+ * Date     : 2026-12-10
+ * Function : 上电 → 读参数区 → 有升级标志就先搬运 → 检查 A 区 → 跳进 App
+ * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *
  * 所属：firmware/apps/bootloader/ · 独立工程，链接在 0x08000000，大小 ≤ 64KB
  * 作用：上电 → 读参数区 → 有升级标志就先搬运 → 检查 A 区 → 跳进 App
  *
