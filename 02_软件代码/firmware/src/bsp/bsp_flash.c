@@ -43,6 +43,13 @@ static void flash_clear_all_flags(void)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_flash_erase_sector
+ * 功能   : 擦除一个 Flash 扇区
+ * 参数   : sector 扇区号
+ * 返回   : 0 成功；负数为错误码
+ * 说明   : 擦除是整扇区操作，调用前需确认该扇区不存别的数据
+ *----------------------------------------------------------------------------*/
 int bsp_flash_erase_sector(uint32_t sector)
 {
     FLASH_Status st;
@@ -57,6 +64,12 @@ int bsp_flash_erase_sector(uint32_t sector)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_flash_erase_sectors
+ * 功能   : 连续擦除多个扇区
+ * 参数   : first_sector 起始扇区；count 数量
+ * 返回   : 0 成功；-1 中途失败
+ *----------------------------------------------------------------------------*/
 int bsp_flash_erase_sectors(uint32_t first_sector, uint32_t count)
 {
     uint32_t i;
@@ -72,6 +85,13 @@ int bsp_flash_erase_sectors(uint32_t first_sector, uint32_t count)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_flash_write
+ * 功能   : 按字向 Flash 写入数据
+ * 参数   : addr 目标地址；buf 源数据；len 字节数
+ * 返回   : 0 成功；负数为错误码
+ * 说明   : 写入前必须保证目标区域已擦除
+ *----------------------------------------------------------------------------*/
 int bsp_flash_write(uint32_t addr, const void *buf, uint32_t len)
 {
     const uint8_t *src = (const uint8_t *)buf;
@@ -120,6 +140,13 @@ int bsp_flash_write(uint32_t addr, const void *buf, uint32_t len)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_flash_read
+ * 功能   : 从 Flash 读出数据
+ * 参数   : addr 源地址；buf 输出缓冲；len 字节数
+ * 返回   : 无
+ * 说明   : Flash 是内存映射的，直接 memcpy 即可
+ *----------------------------------------------------------------------------*/
 void bsp_flash_read(uint32_t addr, void *buf, uint32_t len)
 {
     if ((buf != 0) && (len != 0U))
@@ -182,6 +209,13 @@ int param_load(param_t *out)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : param_save
+ * 功能   : 把参数写入参数区
+ * 参数   : in 待保存参数指针
+ * 返回   : 0 成功；-1 参数为空或写入失败
+ * 说明   : 写入后按 CRC 回读校验，保证断电不丢
+ *----------------------------------------------------------------------------*/
 int param_save(const param_t *in)
 {
     param_t tmp;

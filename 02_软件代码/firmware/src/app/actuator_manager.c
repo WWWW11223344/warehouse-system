@@ -79,6 +79,13 @@ void actuator_manager_request_fan(actuator_src_t src, uint8_t on)
     s_fan_target = (on != 0U) ? 1U : 0U;
 }
 
+/*----------------------------------------------------------------------------
+ * 函数名 : actuator_manager_request_buzzer
+ * 功能   : 请求切换蜂鸣器状态
+ * 参数   : src 请求来源；on 非 0 为响
+ * 返回   : 无
+ * 说明   : 告警锁定期间，非告警来源关不掉蜂鸣器
+ *----------------------------------------------------------------------------*/
 void actuator_manager_request_buzzer(actuator_src_t src, uint8_t on)
 {
     if ((s_alarm_lock != 0U) && (src != ACT_SRC_ALARM))
@@ -153,11 +160,24 @@ uint8_t actuator_manager_get_fan_target(void)
     return s_fan_target;
 }
 
+/*----------------------------------------------------------------------------
+ * 函数名 : actuator_manager_get_fan_actual
+ * 功能   : 取风扇的实际状态
+ * 参数   : 无
+ * 返回   : 1 转；0 停
+ * 说明   : 实际态可能滞后于目标态
+ *----------------------------------------------------------------------------*/
 uint8_t actuator_manager_get_fan_actual(void)
 {
     return s_fan_actual;
 }
 
+/*----------------------------------------------------------------------------
+ * 函数名 : actuator_manager_get_buzzer_actual
+ * 功能   : 取蜂鸣器的实际状态
+ * 参数   : 无
+ * 返回   : 1 响；0 静音
+ *----------------------------------------------------------------------------*/
 uint8_t actuator_manager_get_buzzer_actual(void)
 {
     return s_buzzer_actual;

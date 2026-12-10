@@ -193,6 +193,13 @@ static void dht22_pin_output(void)
     GPIO_Init(DHT22_PORT, &g);
 }
 
+/*----------------------------------------------------------------------------
+ * 函数名 : dht22_pin_input
+ * 功能   : 把 DHT22 的 DATA 脚切为输入上拉
+ * 参数   : 无
+ * 返回   : 无
+ * 说明   : 单总线读前必须切换；不切主机拉不住总线，读出来全是 1
+ *----------------------------------------------------------------------------*/
 static void dht22_pin_input(void)
 {
     GPIO_InitTypeDef g;
@@ -205,6 +212,12 @@ static void dht22_pin_input(void)
     GPIO_Init(DHT22_PORT, &g);
 }
 
+/*----------------------------------------------------------------------------
+ * 函数名 : dht22_level
+ * 功能   : 读 DHT22 的 DATA 脚电平
+ * 参数   : 无
+ * 返回   : 0 低；1 高
+ *----------------------------------------------------------------------------*/
 static uint8_t dht22_level(void)
 {
     return (uint8_t)GPIO_ReadInputDataBit(DHT22_PORT, DHT22_PIN);
@@ -622,6 +635,13 @@ void sensor_manager_set_temp_humidity(int16_t temp_x10, uint16_t humidity)
     commit();
 }
 
+/*----------------------------------------------------------------------------
+ * 函数名 : sensor_manager_set_smoke
+ * 功能   : 注入烟雾状态（调试用）
+ * 参数   : smoke 非 0 为有烟
+ * 返回   : 无
+ * 说明   : 直接写快照并提交，用于没接 MQ-2 时联调告警链路
+ *----------------------------------------------------------------------------*/
 void sensor_manager_set_smoke(uint16_t smoke)
 {
     s_snap.smoke       = (smoke != 0U) ? 1U : 0U;

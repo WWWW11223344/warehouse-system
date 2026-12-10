@@ -60,6 +60,13 @@ static USART_TypeDef *instance_of(bsp_uart_port_t port)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : irqn_of
+ * 功能   : 端口枚举转 NVIC 中断号
+ * 参数   : port 端口枚举
+ * 返回   : 中断号；非法端口返回 0xFFU
+ * 说明   : 端口与 USART 实例的对应关系集中在此，改线只改这里
+ *----------------------------------------------------------------------------*/
 static uint8_t irqn_of(bsp_uart_port_t port)
 {
     switch (port)
@@ -72,6 +79,13 @@ static uint8_t irqn_of(bsp_uart_port_t port)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : default_baud_of
+ * 功能   : 取端口的默认波特率
+ * 参数   : port 端口枚举
+ * 返回   : 波特率 bps
+ * 说明   : 取值来自 bsp_uart.h 里的 BSP_UART_BAUD_xxx
+ *----------------------------------------------------------------------------*/
 static uint32_t default_baud_of(bsp_uart_port_t port)
 {
     switch (port)
@@ -84,6 +98,13 @@ static uint32_t default_baud_of(bsp_uart_port_t port)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : clock_enable
+ * 功能   : 使能端口对应的 USART 与外设时钟
+ * 参数   : port 端口枚举
+ * 返回   : 无
+ * 说明   : USART1 挂 APB2，USART2/3 挂 APB1，开错总线表现为完全不工作
+ *----------------------------------------------------------------------------*/
 static void clock_enable(bsp_uart_port_t port)
 {
     /* ★ USART2/3 挂在 APB1，USART1 挂在 APB2 —— 开错总线就是"完全不工作" */
@@ -104,6 +125,13 @@ static void clock_enable(bsp_uart_port_t port)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : gpio_config
+ * 功能   : 把端口的 TX/RX 引脚配成复用推挽
+ * 参数   : port 端口枚举
+ * 返回   : 无
+ * 说明   : RX 开内部上拉，线没接时不会收悬空噪声
+ *----------------------------------------------------------------------------*/
 static void gpio_config(bsp_uart_port_t port)
 {
     GPIO_InitTypeDef gpio;
@@ -163,6 +191,13 @@ static void dwt_restart(void)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : dwt_budget
+ * 功能   : 把等待毫秒数换算成 DWT 计数预算
+ * 参数   : timeout_ms 等待毫秒
+ * 返回   : 计数上限（已夹紧）
+ * 说明   : 168MHz 下 CYCCNT 约 25s 回绕，超时值必须先钳位
+ *----------------------------------------------------------------------------*/
 static uint32_t dwt_budget(uint32_t timeout_ms)
 {
     uint32_t ms = timeout_ms;
@@ -270,6 +305,13 @@ int bsp_uart_port_init(bsp_uart_port_t port, uint32_t baudrate)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_uart_init
+ * 功能   : 按默认波特率初始化全部串口
+ * 参数   : 无
+ * 返回   : 0 成功；负数为错误码
+ * 说明   : 逐个调 bsp_uart_port_init()，任一失败立即返回
+ *----------------------------------------------------------------------------*/
 int bsp_uart_init(void)
 {
     uint32_t i;
@@ -287,6 +329,12 @@ int bsp_uart_init(void)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_uart_get
+ * 功能   : 取端口控制块指针
+ * 参数   : port 端口枚举
+ * 返回   : 控制块指针；越界返回 NULL
+ *----------------------------------------------------------------------------*/
 bsp_uart_t *bsp_uart_get(bsp_uart_port_t port)
 {
     if ((uint32_t)port >= (uint32_t)BSP_UART_PORT_COUNT)
@@ -297,6 +345,12 @@ bsp_uart_t *bsp_uart_get(bsp_uart_port_t port)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_uart_is_ready
+ * 功能   : 判断端口是否已初始化
+ * 参数   : port 端口枚举
+ * 返回   : 1 已就绪；0 未就绪
+ *----------------------------------------------------------------------------*/
 int bsp_uart_is_ready(bsp_uart_port_t port)
 {
     bsp_uart_t *u = bsp_uart_get(port);
@@ -353,6 +407,13 @@ int bsp_uart_write(bsp_uart_port_t port, const uint8_t *data, uint32_t len,
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_uart_wait_tx_complete
+ * 功能   : 等待发送完成（TC 置位）
+ * 参数   : port 端口枚举；timeout_ms 超时毫秒
+ * 返回   : 0 成功；负数为错误码
+ * 说明   : RS485 释放 DE 之前必须先等 TC，否则最后一个字节会被截断
+ *----------------------------------------------------------------------------*/
 int bsp_uart_wait_tx_complete(bsp_uart_port_t port, uint32_t timeout_ms)
 {
     bsp_uart_t *u = bsp_uart_get(port);
@@ -400,6 +461,13 @@ uint32_t bsp_uart_read(bsp_uart_port_t port, uint8_t *buf, uint32_t max_len)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_uart_read_byte
+ * 功能   : 从接收环形缓冲取一个字节
+ * 参数   : port 端口枚举；byte 输出字节指针
+ * 返回   : 0 成功；缓冲空返回 BSP_UART_ERR_STATE
+ * 说明   : 非阻塞，不等待
+ *----------------------------------------------------------------------------*/
 int bsp_uart_read_byte(bsp_uart_port_t port, uint8_t *byte)
 {
     bsp_uart_t *u = bsp_uart_get(port);
@@ -416,6 +484,12 @@ int bsp_uart_read_byte(bsp_uart_port_t port, uint8_t *byte)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_uart_available
+ * 功能   : 取接收缓冲中已存字节数
+ * 参数   : port 端口枚举
+ * 返回   : 字节数
+ *----------------------------------------------------------------------------*/
 uint32_t bsp_uart_available(bsp_uart_port_t port)
 {
     bsp_uart_t *u = bsp_uart_get(port);
@@ -428,6 +502,12 @@ uint32_t bsp_uart_available(bsp_uart_port_t port)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_uart_flush_rx
+ * 功能   : 清空接收环形缓冲
+ * 参数   : port 端口枚举
+ * 返回   : 无
+ *----------------------------------------------------------------------------*/
 void bsp_uart_flush_rx(bsp_uart_port_t port)
 {
     bsp_uart_t *u = bsp_uart_get(port);
@@ -439,6 +519,13 @@ void bsp_uart_flush_rx(bsp_uart_port_t port)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_uart_rx_pause
+ * 功能   : 暂停接收中断
+ * 参数   : port 端口枚举
+ * 返回   : 无
+ * 说明   : 只关 RXNE 中断；发送期间收到的回显或抢发都不该进缓冲
+ *----------------------------------------------------------------------------*/
 void bsp_uart_rx_pause(bsp_uart_port_t port)
 {
     bsp_uart_t *u = bsp_uart_get(port);
@@ -452,6 +539,13 @@ void bsp_uart_rx_pause(bsp_uart_port_t port)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_uart_rx_resume
+ * 功能   : 恢复接收中断
+ * 参数   : port 端口枚举
+ * 返回   : 无
+ * 说明   : 恢复前先清掉发送期间可能置起的 ORE / RXNE
+ *----------------------------------------------------------------------------*/
 void bsp_uart_rx_resume(bsp_uart_port_t port)
 {
     bsp_uart_t *u = bsp_uart_get(port);
@@ -474,6 +568,12 @@ void bsp_uart_rx_resume(bsp_uart_port_t port)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_uart_get_overrun
+ * 功能   : 取接收溢出累计次数
+ * 参数   : port 端口枚举
+ * 返回   : 溢出计数
+ *----------------------------------------------------------------------------*/
 uint32_t bsp_uart_get_overrun(bsp_uart_port_t port)
 {
     bsp_uart_t *u = bsp_uart_get(port);
@@ -486,6 +586,12 @@ uint32_t bsp_uart_get_overrun(bsp_uart_port_t port)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : bsp_uart_get_rx_ring
+ * 功能   : 取接收环形缓冲指针
+ * 参数   : port 端口枚举
+ * 返回   : 环形缓冲指针；越界返回 NULL
+ *----------------------------------------------------------------------------*/
 ring_buffer_t *bsp_uart_get_rx_ring(bsp_uart_port_t port)
 {
     bsp_uart_t *u = bsp_uart_get(port);
@@ -573,12 +679,26 @@ static void uart_isr(bsp_uart_t *u)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : USART1_IRQHandler
+ * 功能   : 调试串口中断入口
+ * 参数   : 无
+ * 返回   : 无
+ * 说明   : 直接转 uart_isr() 处理，不在此写逻辑
+ *----------------------------------------------------------------------------*/
 void USART1_IRQHandler(void)
 {
     uart_isr(&s_ports[BSP_UART_DEBUG]);
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : USART2_IRQHandler
+ * 功能   : RS485 总线串口中断入口
+ * 参数   : 无
+ * 返回   : 无
+ * 说明   : USART2 现用于 RS485 总线
+ *----------------------------------------------------------------------------*/
 void USART2_IRQHandler(void)
 {
     uart_isr(&s_ports[BSP_UART_BUS]);      /* ★ USART2 现在是 RS485 总线 */

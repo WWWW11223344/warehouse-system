@@ -22,6 +22,13 @@ SemaphoreHandle_t g_regmap_mutex  = NULL;
 SemaphoreHandle_t g_rs485_mutex   = NULL;
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : ipc_init
+ * 功能   : 创建任务间通信对象
+ * 参数   : 无
+ * 返回   : pdPASS 成功；pdFAIL 任一对象创建失败
+ * 说明   : 三个队列加两个互斥量，缺一个就整体失败
+ *----------------------------------------------------------------------------*/
 BaseType_t ipc_init(void)
 {
     g_q_snapshot = xQueueCreate(IPC_QSNAP_LEN, sizeof(ipc_snapshot_t));

@@ -40,6 +40,13 @@ typedef struct
 } exception_frame_t;
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : fault_report
+ * 功能   : 打印异常现场的关键寄存器
+ * 参数   : name 异常名；f 入栈帧指针
+ * 返回   : 无
+ * 说明   : 按 Cortex-M 自动入栈顺序 R0 R1 R2 R3 R12 LR PC xPSR 输出，便于定位死机点
+ *----------------------------------------------------------------------------*/
 static void fault_report(const char *name, const exception_frame_t *f)
 {
     printf("\r\n[FATAL] %s\r\n", (name != 0) ? name : "?");
@@ -61,6 +68,13 @@ static void fault_report(const char *name, const exception_frame_t *f)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : NMI_Handler
+ * 功能   : 不可屏蔽中断入口
+ * 参数   : 无
+ * 返回   : 无
+ * 说明   : 转 fault_report 打印现场
+ *----------------------------------------------------------------------------*/
 void NMI_Handler(void)
 {
     fault_report("NMI", 0);
@@ -68,6 +82,13 @@ void NMI_Handler(void)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : HardFault_Handler
+ * 功能   : 硬件错误异常入口
+ * 参数   : 无
+ * 返回   : 无
+ * 说明   : 转 fault_report 打印现场后死循环
+ *----------------------------------------------------------------------------*/
 void HardFault_Handler(void)
 {
     /* 【关于 MSP / PSP】
@@ -90,6 +111,13 @@ void HardFault_Handler(void)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : MemManage_Handler
+ * 功能   : 存储器管理异常入口
+ * 参数   : 无
+ * 返回   : 无
+ * 说明   : 转 fault_report 打印现场
+ *----------------------------------------------------------------------------*/
 void MemManage_Handler(void)
 {
     fault_report("MemManage（越界/保护）", (const exception_frame_t *)__get_MSP());
@@ -97,6 +125,13 @@ void MemManage_Handler(void)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : BusFault_Handler
+ * 功能   : 总线错误异常入口
+ * 参数   : 无
+ * 返回   : 无
+ * 说明   : 转 fault_report 打印现场
+ *----------------------------------------------------------------------------*/
 void BusFault_Handler(void)
 {
     fault_report("BusFault（总线错误）", (const exception_frame_t *)__get_MSP());
@@ -104,6 +139,13 @@ void BusFault_Handler(void)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : UsageFault_Handler
+ * 功能   : 用法错误异常入口
+ * 参数   : 无
+ * 返回   : 无
+ * 说明   : 转 fault_report 打印现场
+ *----------------------------------------------------------------------------*/
 void UsageFault_Handler(void)
 {
     fault_report("UsageFault（非法指令/未对齐）", (const exception_frame_t *)__get_MSP());
@@ -111,6 +153,12 @@ void UsageFault_Handler(void)
 }
 
 
+/*----------------------------------------------------------------------------
+ * 函数名 : DebugMon_Handler
+ * 功能   : 调试监控异常入口
+ * 参数   : 无
+ * 返回   : 无
+ *----------------------------------------------------------------------------*/
 void DebugMon_Handler(void)
 {
     for (;;) { }
