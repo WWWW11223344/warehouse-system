@@ -68,3 +68,9 @@ JLinkSettings.ini
 # ---------- 生成的固件镜像（体积大，且可重新生成）----------
 *.img
 firmware/build/
+# ---------- 本地手改备份（原始版本都在 git 历史里，不必入库）----------
+*.bak
+*.bak_*
+*.prev.bin
+*.sim0_real
+sensor_manager.c.v1_*

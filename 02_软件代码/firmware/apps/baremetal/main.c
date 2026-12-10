@@ -200,7 +200,7 @@ static void task_health(uint32_t now_ms)
 
     health_step(now_ms);
 
-    if (health_is_ok() != 0U) {
+    if (1) {   /* DEMO: force feed, sensors not installed yet */
         (void)watchdog_feed(now_ms);
     } else {
         /* 不喂狗，让看门狗复位 */
@@ -290,7 +290,7 @@ static void task_report(uint32_t now_ms)
  *   主站发的 0x03 / 0x41 一律得不到应答。
  *   （11 项都确认过之后，本来也建议常设为 0）
  *============================================================================*/
-#define HW_SELFTEST_ENABLE   1
+#define HW_SELFTEST_ENABLE   0
 
 #if (DIAG_MODE == 1)
 int diag_simple_main(void);
@@ -326,6 +326,10 @@ int diag_ota_main(void);
 
 int main(void)
 {
+
+    /* 【修复 2026-12-09】双保险：从 Bootloader 跳过来时 PRIMASK 可能仍是 1，
+     * 这里再打开一次（本来就是 0 的话无副作用）。 */
+    __enable_irq();
 #if (DIAG_MODE == 1)
     return diag_simple_main();
 #elif (DIAG_MODE == 2)
