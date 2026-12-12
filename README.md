@@ -27,7 +27,7 @@
 | 2 | GEC6818 + 触摸屏 | 1 | ARM Linux，Modbus 主站 + MQTT + 显示 + 触摸 |
 | 3 | DHT22 / AM2302 | 1 | 单总线，DATA = PB9 |
 | 4 | MQ-2 气敏模块 | 1 | AOUT = PA5（ADC1_IN5），**必须 3.3V** |
-| 5 | LD2410C 毫米波雷达 | 1 | OUT = PB1（100 ms 消抖 + 5 s 保持），5V |
+| 5 | LD2410C 毫米波雷达 | 1 | **VCC 5V / GND / OUT → PB1** 三根线，TX/RX 不接 |
 | 6 | USB 转 485 适配器 | 1 | 6818 侧 USB，485 侧 A / B / GND 三根杜邦线 |
 
 完整接线见 [`01_硬件资料\00_硬件总览与接线总表.md`](01_硬件资料/00_硬件总览与接线总表.md)。
@@ -65,7 +65,7 @@
 │   ├── 01_主控STM32F407最小系统.md              时钟树 / 启动 / 复位 / SWD
 │   ├── 02_电源与供电.md                        3.3V/5V / 去耦 / 上电安全
 │   ├── 03_RS485总线与SP3485.md                 差分 / DE 方向 / 终端匹配
-│   ├── 06_毫米波雷达_LD2410C.md                OUT 消抖与保持 / UART 帧
+│   ├── 06_毫米波雷达_LD2410C.md                OUT 消抖与保持（UART 仅预留资料）
 │   ├── 07_执行器_蜂鸣器与LED.md                非阻塞 beep / 告警锁存
 │   └── 08_边缘网关与触摸屏_GEC6818.md          framebuffer / 触摸 / 自启 / 部署
 └── 02_软件代码\
@@ -92,7 +92,7 @@ flowchart LR
     subgraph P["感知与执行层（STM32 从站 1）"]
         DHT["DHT22 温湿度<br/>PB9"]
         MQ["MQ-2 烟雾<br/>PA5 ADC"]
-        LD["LD2410C 人体<br/>PB1 OUT"]
+        LD["LD2410C 人体<br/>5V / GND / OUT→PB1"]
         ACT["板载蜂鸣器 PF8<br/>板载 LED PF9/PF10"]
     end
 
@@ -178,7 +178,7 @@ flowchart LR
 | 系统时钟 | 168 MHz（HSE 8 MHz，PLL M=8 / N=336 / P=2） |
 | APB1 / APB2 | 42 MHz / 84 MHz |
 | RS485 | 9600 8N1 半双工，DE = PG8 |
-| 雷达 OUT | PB1，100 ms 消抖 / 5000 ms 保持 |
+| 雷达 | VCC 5V / GND / OUT→PB1，TX/RX 不接；100 ms 消抖 / 5000 ms 保持 |
 | 调试口 | USART1，115200（板载 CH340，COM5） |
 | MQ-2 阈值 | 1500 / 4095，连续 3 次确认 |
 | Modbus 从站地址 | STM32 = 1（2 号预留未接） |
