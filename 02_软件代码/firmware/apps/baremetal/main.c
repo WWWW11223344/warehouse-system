@@ -3,10 +3,11 @@
  *
  * Copyright (C) 2026, 汪贤云 (WXY666). All rights reserved.
  * Author   : WXY666
- * Version  : V1.0
+ * Version  : V1.1
  * Date     : 2026-12-10
  * Function : 入口 —— 初始化各模块，注册周期任务，跑调度主循环
  * History  : 2026-12-10  V1.0  按华为《软件编程规范总则》整理首版
+ *            2026-12-11  V1.1  运行灯 PF9 改作仓库照明灯（有人亮/无人灭），撤掉心跳闪灯
  *
  * 所属：firmware/apps/baremetal/ · 一阶段（裸机）
  * 作用：入口 —— 初始化各模块，注册周期任务，跑调度主循环
@@ -66,7 +67,6 @@
 #define TASK_PERIOD_ACTUATOR    ACTUATOR_PERIOD_MS          /* 100ms */
 #define TASK_PERIOD_CONTROL     APP_CONTROL_PERIOD_MS       /* 100ms */
 #define TASK_PERIOD_HEALTH      HEALTH_PERIOD_MS            /* 500ms */
-#define TASK_PERIOD_STATUS_LED  500U                        /* 心跳闪灯 */
 #define TASK_PERIOD_MODBUS      10U                         /* 收帧轮询 */
 #define TASK_PERIOD_REPORT      5000U                       /* 串口状态打印 */
 
@@ -99,24 +99,26 @@ static void task_control(uint32_t now_ms)
     }
     if (reg_map_take_buzzer_cmd(&cmd) != 0)
     {
-        actuator_manager_request_buzzer(ACT_SRC_CLOUD, cmd);
+        /* 屏幕上的"报警开 / 报警关"：红灯 + 蜂鸣器 一起动作 */
+        actuator_manager_request_alarm_out(ACT_SRC_CLOUD, cmd);
     }
-    if (reg_map_take_alarm_reset() != 0)
-    {
-        /* 人工复位：解除锁定并停蜂鸣器 */
-        actuator_manager_set_alarm_lock(0U);
-        actuator_manager_request_buzzer(ACT_SRC_ALARM, 0U);
-    }
+    /* 【2026-12-11 删掉这段"人工复位"】
+     * 原来这里自己 take 一次 reg_map_take_alarm_reset()，而它是【读即清】的，
+     * 于是下面 app_control_step() 里再 take 就永远拿到 0 ——
+     * exit_alarm() 从来没被执行过。后果：按"恢复原状"后
+     *   · 红灯不灭（s_alarm_target 没被清）
+     *   · status 的 ALARM 位卡在 1（reg_map_set_alarm(0) 没跑）
+     *   · 蜂鸣器停一下又被下面的重新加锁逻辑点亮
+     * 现在整条告警生命周期（进入 / 维持 / 解除）全部归 app_control 管，
+     * 这里只负责把命令取出来交给执行器，不再重复处理。 */
 
     /* 本地规则（温控滞回 + 消防） */
     app_control_step(now_ms);
 
-    /* 告警期间锁住蜂鸣器 —— 云端命令不能关掉正在响的消防告警 */
-    if (app_control_is_alarm())
-    {
-        actuator_manager_set_alarm_lock(1U);
-        actuator_manager_request_buzzer(ACT_SRC_ALARM, 1U);
-    }
+    /* 【2026-12-11 删掉重复的加锁】enter_alarm() 里已经做了
+     * set_alarm_lock(1) + request_buzzer(1) + request_alarm_led(1)
+     * + reg_map_set_alarm(1)，这里再补一遍纯属重复；
+     * 更要命的是它会在"恢复原状"之后又把锁和蜂鸣器点回去。 */
 
     /* 执行器状态机 */
     actuator_manager_step(now_ms);
@@ -199,26 +201,7 @@ static void task_modbus(uint32_t now_ms)
 
 
 /*==============================================================================
- * 任务 4：心跳闪灯（500ms）
- *==============================================================================*/
-static void task_status_led(uint32_t now_ms)
-{
-    static uint32_t s_last = 0U;
-    static uint8_t  s_level = 0U;
-
-    if ((uint32_t)(now_ms - s_last) < APP_PRINT_PERIOD_MS)
-    {
-        return;
-    }
-    s_last = now_ms;
-
-    s_level = (s_level == 0U) ? 1U : 0U;
-    (void)led_set(LED_ID_RUN, s_level);
-}
-
-
-/*==============================================================================
- * 任务 5：健康汇总 + 喂狗（500ms）
+ * 任务 4：健康汇总 + 喂狗（500ms）
  *
  * ★ 只有所有关键任务心跳新鲜才喂狗。
  *   任何一个任务卡死 → 不喂 → 2 秒后看门狗复位系统。
@@ -246,7 +229,7 @@ static void task_health(uint32_t now_ms)
 
 
 /*==============================================================================
- * 任务 6：串口状态打印（5 秒一次，纯诊断）
+ * 任务 5：串口状态打印（5 秒一次，纯诊断）
  *==============================================================================*/
 static void task_report(uint32_t now_ms)
 {
@@ -256,13 +239,14 @@ static void task_report(uint32_t now_ms)
     (void)sensor_manager_get_snapshot(&snap);
     modbus_slave_get_stats(&mst);
 
-    printf("[%6lu ms] 光照 %5u lx%s | 人体 %u%s | 风扇 %u/%u | 告警 %u | 错 %lu\r\n",
+    printf("[%6lu ms] 光照 %5u lx%s | 人体 %u%s | 风扇 %u/%u | 告警 %u | 照明 %u | 错 %lu\r\n",
            (unsigned long)now_ms,
            snap.light, (snap.light_valid != 0U) ? "" : "(旧)",
            snap.presence, (snap.presence_valid != 0U) ? "" : "(旧)",
            actuator_manager_get_fan_actual(),
            actuator_manager_get_fan_target(),
            app_control_is_alarm(),
+           actuator_manager_get_lamp_actual(),
            (unsigned long)sched_get_last_run_us());
 
     /*--------------------------------------------------------------------------
@@ -538,7 +522,6 @@ int main(void)
     (void)sched_add(TASK_PERIOD_CONTROL,    task_control,    "control",  NULL);
     (void)sched_add(TASK_PERIOD_SENSOR,     task_sensor,     "sensor",   NULL);
     (void)sched_add(TASK_PERIOD_HEALTH,     task_health,     "health",   NULL);
-    (void)sched_add(TASK_PERIOD_STATUS_LED, task_status_led, "led",      NULL);
     (void)sched_add(TASK_PERIOD_REPORT,     task_report,     "report",   NULL);
 
     /*--------------------------------------------------------------------------

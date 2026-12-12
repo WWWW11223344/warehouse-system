@@ -249,31 +249,30 @@ void task_control(void *arg)
         has = reg_map_take_buzzer_cmd(&cmd);
         if (has != 0)
         {
-            actuator_manager_request_buzzer(ACT_SRC_CLOUD, cmd);
+            /* 屏幕"报警开 / 报警关"：红灯 + 蜂鸣器 一起动作 */
+            actuator_manager_request_alarm_out(ACT_SRC_CLOUD, cmd);
         }
 
-        if (reg_map_take_alarm_reset() != 0)
-        {
-            /* 人工复位：解除告警锁 + 停蜂鸣器 */
-            actuator_manager_set_alarm_lock(0U);
-            actuator_manager_request_buzzer(ACT_SRC_ALARM, 0U);
-        }
+        /* 【2026-12-11 删掉这段"人工复位"】
+         * reg_map_take_alarm_reset() 是【读即清】的，这里先 take 一次，
+         * 下面就轮到 app_control_step() 里再 take —— 永远拿到 0，
+         * exit_alarm() 于是从来没执行过：红灯不灭、ALARM 位卡住、
+         * 蜂鸣器还会被下面的重新加锁逻辑点回去。
+         * 告警生命周期统一交给 app_control，这里不再重复处理。 */
 
         /* ---- 2 本地规则 ---- */
         app_control_step(now);
 
-        /* 告警期间锁住蜂鸣器：云端命令关不掉它，只有人工复位能解除 */
-        if (app_control_is_alarm() != 0U)
-        {
-            actuator_manager_set_alarm_lock(1U);
-            actuator_manager_request_buzzer(ACT_SRC_ALARM, 1U);
-        }
+        /* enter_alarm() 内部已做过加锁 + 开蜂鸣 + 点红灯，
+         * 这里原来又补一遍，会在"恢复原状"后把锁和蜂鸣器重新点回去。
+         * 2026-12-11 删除。 */
 
         /* ---- 3 执行器 ---- */
         actuator_manager_step(now);
 
-        /* ---- 4 状态灯（100ms 刷一次，闪灯才顺滑） ---- */
-        (void)status_led_poll(now);
+        /* ---- 4 状态灯：改由 actuator_manager 统一驱动 ----
+         * status_led_poll 会翻 RUN 灯心跳，并在 blink_code=0 时熄灭故障灯，
+         * 与在场绿灯 / 告警红灯抢同一个引脚，故此处不再调用。 */
 
         REGMAP_UNLOCK();
 

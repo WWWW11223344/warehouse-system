@@ -37,6 +37,7 @@ extern "C" {
 
 #define ACTUATOR_FAN_HOLD_MS      5000U     /* 风扇最小保持时间 */
 #define ACTUATOR_PERIOD_MS        100U      /* 建议调度周期 */
+#define ACTUATOR_LAMP_HOLD_MS     1000U     /* 照明灯最小保持时间（去抖，防雷达抖动闪灯） */
 
 /*==============================================================================
  * 请求来源 —— 决定优先级：告警 > 本地规则 > 云端命令
@@ -63,6 +64,25 @@ void actuator_manager_request_fan(actuator_src_t src, uint8_t on);
 /* 请求蜂鸣器目标态。无最小保持时间，立即跟随 */
 void actuator_manager_request_buzzer(actuator_src_t src, uint8_t on);
 
+/*------------------------------------------------------------------------------
+ * 请求"报警输出"整体 —— 红灯 + 蜂鸣器 一起动作
+ *
+ * 【为什么要合成一个接口】
+ *   本系统里红灯和蜂鸣器不是两件东西，是同一个报警单元。
+ *   如果分开控制，很容易出现"红灯亮着但没声音"或者"响着但灯不亮"
+ *   这种半吊子状态，现场根本判断不了到底是不是在报警。
+ *
+ * 【告警锁存期间】src != ACT_SRC_ALARM 的请求一律忽略
+ *   —— 不能远程把正在响的消防告警静音。要停只有一条路：人工"恢复原状"。
+ *------------------------------------------------------------------------------*/
+void actuator_manager_request_alarm_out(actuator_src_t src, uint8_t on);
+
+/* 请求照明灯目标态。不参与告警锁定：着火时更要开灯 */
+void actuator_manager_request_lamp(actuator_src_t src, uint8_t on);
+
+/* 请求告警灯（DS0 红灯）的目标态。无最小保持：报警要立刻看见 */
+void actuator_manager_request_alarm_led(actuator_src_t src, uint8_t on);
+
 /* 告警锁定：1 = 冻结风扇和蜂鸣器的一切非告警请求（消防 > 温控 > 云端）。
  * 由 app_control 在进入/退出告警态时调用；退出告警（人工复位）才解锁 */
 void actuator_manager_set_alarm_lock(uint8_t lock);
@@ -70,6 +90,8 @@ void actuator_manager_set_alarm_lock(uint8_t lock);
 uint8_t actuator_manager_get_fan_target(void);
 uint8_t actuator_manager_get_fan_actual(void);
 uint8_t actuator_manager_get_buzzer_actual(void);
+uint8_t actuator_manager_get_lamp_actual(void);
+uint8_t actuator_manager_get_alarm_led_actual(void);
 
 #ifdef __cplusplus
 }

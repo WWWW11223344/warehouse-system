@@ -31,10 +31,16 @@ extern "C" {
  *==============================================================================*/
 
 /* ---- 板载指示灯 ---------------------------------------------------------- */
-#define BSP_LED_RUN_PORT        GPIOF           /* ? PF9  */
-#define BSP_LED_RUN_PIN         GPIO_Pin_9
-#define BSP_LED_FAULT_PORT      GPIOF           /* ? PF10 */
-#define BSP_LED_FAULT_PIN       GPIO_Pin_10
+/* 2026-12-11 实测确认（原理图 + J-Link 读 ODR + 肉眼对照）：
+ *   低电平点亮（BSP_LED_ACTIVE_HIGH = 0）
+ *   DS0 红灯 = PF9  -> 告警指示（原 RUN 位）
+ *   DS1 绿灯 = PF10 -> 在场指示（原 FAULT 位）
+ * 两个宏的【物理引脚按颜色对调】了，上层 LED_ID_RUN / LED_ID_FAULT
+ * 的含义不变：RUN=在场绿灯，FAULT=告警红灯。 */
+#define BSP_LED_RUN_PORT        GPIOF           /* DS1 绿灯 */
+#define BSP_LED_RUN_PIN         GPIO_Pin_10
+#define BSP_LED_FAULT_PORT      GPIOF           /* DS0 红灯 */
+#define BSP_LED_FAULT_PIN       GPIO_Pin_9
 /* ?? PF9/PF10 复位后默认挂在 TIM14/FSMC 上：当普通 GPIO 用没问题，但别同时开 FSMC */
 
 /* ---- USART1 调试（APB2，84MHz）------------------------------------------ */

@@ -21,6 +21,8 @@
 #include "reg_map.h"
 #include "health.h"
 
+#define APP_LAMP_HOLD_MS        1000U   /* 照明灯去抖：新状态要稳定 1s 才动作 */
+
 /*==============================================================================
  * 状态
  *==============================================================================*/
@@ -30,6 +32,10 @@ static uint8_t     s_low_timing;
 static uint32_t    s_high_since;
 static uint32_t    s_low_since;
 static uint16_t    s_alarm_count;
+
+static uint8_t     s_lamp_on;           /* 照明灯当前下发状态 */
+static uint8_t     s_lamp_pending;      /* 待确认的目标状态 */
+static uint32_t    s_lamp_since;        /* 目标状态从何时开始 */
 
 
 /*==============================================================================
@@ -47,7 +53,8 @@ static void enter_alarm(void)
 
     actuator_manager_set_alarm_lock(1U);                    /* 先锁，再下请求 */
     actuator_manager_request_buzzer(ACT_SRC_ALARM, 1U);
-    status_led_set_alarm(1U);
+    actuator_manager_request_alarm_led(ACT_SRC_ALARM, 1U);
+    reg_map_set_alarm(1U);                                  /* 上报 ALARM 位给主站 */
 }
 
 
@@ -60,7 +67,8 @@ static void exit_alarm(void)
 
     actuator_manager_set_alarm_lock(0U);
     actuator_manager_request_buzzer(ACT_SRC_ALARM, 0U);
-    status_led_set_alarm(0U);
+    actuator_manager_request_alarm_led(ACT_SRC_ALARM, 0U);
+    reg_map_set_alarm(0U);                                  /* 清 ALARM 位 */
 }
 
 
@@ -75,6 +83,9 @@ void app_control_init(void)
     s_high_since   = 0U;
     s_low_since    = 0U;
     s_alarm_count  = 0U;
+    s_lamp_on      = 0U;
+    s_lamp_pending = 0U;
+    s_lamp_since   = 0U;
 }
 
 
@@ -90,6 +101,35 @@ void app_control_step(uint32_t now_ms)
     if (sensor_manager_get_snapshot(&snap) != 0)
     {
         return;
+    }
+
+    /*--------------------------------------------------------------------------
+     * 0) 在场指示联动：有人亮绿灯、无人灭（DS1 绿灯 = PF10）
+     *
+     * 放在所有 return 之前：消防告警、人工复位、温度无效这几个分支都会提前
+     * return，照明不能跟着被跳过 —— 出事时更需要看清仓库。
+     *
+     * presence_valid=0 按【无人】处理：宁可灭灯，也不能因为雷达掉线让灯
+     * 一直亮着骗人。
+     *------------------------------------------------------------------------*/
+    {
+        uint8_t want = 0U;
+
+        if ((snap.presence_valid != 0U) && (snap.presence != 0U))
+        {
+            want = 1U;
+        }
+        if (want != s_lamp_pending)
+        {
+            s_lamp_pending = want;
+            s_lamp_since   = now_ms;
+        }
+        if ((s_lamp_pending != s_lamp_on)
+            && ((uint32_t)(now_ms - s_lamp_since) >= APP_LAMP_HOLD_MS))
+        {
+            s_lamp_on = s_lamp_pending;
+            actuator_manager_request_lamp(ACT_SRC_LOCAL, s_lamp_on);
+        }
     }
 
     /*--------------------------------------------------------------------------

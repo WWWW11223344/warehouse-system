@@ -98,7 +98,9 @@ void health_step(uint32_t now_ms)
 {
     uint8_t all_fresh = 1U;
 
-    status_led_heartbeat(now_ms);       /* 顺带证明调度器还在跑 */
+    /* 2026-12-11 删除：这里原来每 500ms 调一次 status_led_heartbeat()，
+     * 把 RUN 灯翻来翻去。而 RUN 灯（DS1 绿灯 PF10）已改作在场指示灯，
+     * 心跳会让它一直闪，故取消。系统存活由 5 秒一行的串口日志体现。 */
 
     for (uint32_t i = 0U; i < HEALTH_MOD_COUNT; i++)
     {

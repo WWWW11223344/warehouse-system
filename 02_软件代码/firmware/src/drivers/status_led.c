@@ -389,3 +389,22 @@ int status_led_heartbeat(uint32_t now_ms)
     (void)beat_step(&s_singleton, now_ms);
     return STATUS_LED_OK;
 }
+
+
+/*----------------------------------------------------------------------------
+ * 函数名 : status_led_disable_heartbeat
+ * 功能   : 单例接口：停掉运行灯心跳
+ * 参数   : 无
+ * 返回   : STATUS_LED_OK 成功；未初始化返回负错误码
+ * 说明   : 运行灯 PF9 在本项目里复用作仓库照明灯（有人亮/无人灭），
+ *            不能再让心跳翻转它，否则两边抢同一个引脚。
+ *----------------------------------------------------------------------------*/
+int status_led_disable_heartbeat(void)
+{
+    singleton_ensure();
+    if (s_singleton_ok == 0U)
+    {
+        return STATUS_LED_ERR_STATE;
+    }
+    return status_led_set_heartbeat(&s_singleton, 0U);
+}

@@ -6,7 +6,7 @@
 # 【这个脚本开机自动做什么】
 #
 #   ① 等网卡 Link Up（板子实测要 70+ 秒，不等的话 ifconfig 会报错）
-#   ② 配 IP（192.168.0.240，避开路由器 DHCP 池，防止 ARP 冲突）
+#   ② 配 IP（192.168.137.2，与 PC 以太网口 192.168.137.1 同网段）
 #   ③ 自动探测 USB 转 RS485 设备（ttyUSB0/1/2 编号会跳，自动改配置）
 #   ④ 日志轮转（防 gw.log 写满 / 分区，导致 SQLite 报 disk I/O error）
 #   ⑤ ★ 启动网关（setsid 脱离终端，SecureCRT 断开也不会被杀）
@@ -56,7 +56,7 @@ UI_BIN=$GW_DIR/warehouse_ui
 UI_LOG=$GW_DIR/ui.log
 UI_PID=$GW_DIR/ui.pid
 
-NET_IP=192.168.0.240
+NET_IP=192.168.137.2
 NET_MASK=255.255.255.0
 
 # 看门狗参数

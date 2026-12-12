@@ -97,6 +97,8 @@ int status_led_init(void);
 int status_led_poll(uint32_t now_ms);
 int status_led_set_alarm(uint8_t on);      /* on != 0 → 故障灯闪 3 下；0 → 常灭 */
 int status_led_heartbeat(uint32_t now_ms); /* 500ms 翻转运行灯，证明程序在跑 */
+/* 停掉运行灯心跳（运行灯已改作照明灯，不能再闪） */
+int status_led_disable_heartbeat(void);
 #ifdef __cplusplus
 }
 #endif

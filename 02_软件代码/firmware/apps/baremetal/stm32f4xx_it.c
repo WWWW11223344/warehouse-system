@@ -153,8 +153,10 @@ void EXTI3_IRQHandler(void)
 
     if(EXTI_GetITStatus(EXTI_Line3) == SET)
     {
-        /* Toggle LED1 */
-        GPIO_ToggleBits(GPIOF, GPIO_Pin_9);
+        /* 2026-12-11 删除模板残留：
+         * 这里原来有一句 GPIO_ToggleBits(GPIOF, GPIO_Pin_9)，
+         * 会把 DS0 红灯抢去当闪灯，导致在场/告警灯控无法稳定点亮。
+         * 本工程没有使能 EXTI3，这句属于死代码，留着只会误伤灯控。 */
 
         /* Clear the EXTI line 0 pending bit */
         EXTI_ClearITPendingBit(EXTI_Line3);

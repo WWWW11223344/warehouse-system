@@ -81,6 +81,6 @@ echo "   □ statically linked"
 echo
 echo " 下一步："
 echo "   cp $OUT /mnt/hgfs/warehouse-system/deploy/"
-echo "   板子上：tftp -g -r warehouse_ui 192.168.0.198"
+echo "   板子上：tftp -g -r warehouse_ui 192.168.137.1"
 echo "           chmod +x warehouse_ui && ./warehouse_ui"
 echo

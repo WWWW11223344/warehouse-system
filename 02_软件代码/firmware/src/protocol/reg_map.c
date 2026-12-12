@@ -231,6 +231,27 @@ void reg_map_set_fault(uint16_t fault_code)
 
 
 /*==============================================================================
+ * 设置/清除告警位
+ *
+ * 【语义】on != 0 -> 置 ALARM；on == 0 -> 清 ALARM。
+ * 【谁调】app_control.c 的 enter_alarm() / exit_alarm()。
+ * 【不要调】sensor_manager —— 烟雾越限只是「进入告警的条件」，
+ *   告警状态本身是锁存在 app 层的，只有人工复位才清。
+ *==============================================================================*/
+void reg_map_set_alarm(uint8_t on)
+{
+    if (on != 0U)
+    {
+        s_regs[REG_STATUS] |= REG_STATUS_ALARM;
+    }
+    else
+    {
+        s_regs[REG_STATUS] &= (uint16_t)(~REG_STATUS_ALARM);
+    }
+}
+
+
+/*==============================================================================
  * 命令取出接口
  *
  * 【模式：take = 读且清】
