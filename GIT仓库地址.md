@@ -27,7 +27,7 @@ https://github.com/WWWW11223344/warehouse-system
 ```text
 gh    git@github.com:WWWW11223344/warehouse-system.git   ← 主用，可写，已推送 ✅
 mine  git@gitee.com:wwwwxy666/warehouse-system.git       ← 备用，Gitee 上仓库尚未创建
-origin git@gitee.com:zhouyu-city/warehouse-system.git    ← 原作者的仓库，本账号无写权限
+origin git@gitee.com:zhouyu-city/warehouse-system.git    ← 旧仓库，无写权限
 ```
 
 **账号与凭据（已实测确认）**
@@ -49,7 +49,7 @@ git commit -m "改了什么的简述"
 git push          # 已设置 upstream，不用再带 -u
 ```
 
-> ⚠️ **别用 `origin` 的 gitee 地址推送** —— 那是原作者 zhouyu-city 的仓库，本账号没有写权限，
+> ⚠️ **别用 `origin` 推送** —— 该仓库本账号没有写权限，
 > 推上去只会得到 `Repository not found`（403/404 混同）。
 
 <!-- 以下为 2026-11 那一轮的历史记录，保留作教训存档；其中的路径 C:\Users\we\Desktop\ 已失效 -->

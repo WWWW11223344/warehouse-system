@@ -78,7 +78,7 @@
     ├── config\         参数表
     ├── docs\           工程文档
     ├── third_party\    第三方库
-    ├── README.md       原工程说明
+    ├── README.md       工程说明
     ├── CHANGELOG.md
     └── PROGRESS.md
 ```
