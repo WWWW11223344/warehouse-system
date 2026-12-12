@@ -107,7 +107,7 @@ make
 | `rule.cmd_queue_depth` | `16` | 命令队列深度（有界）|
 | `storage.db_path` | `/data/warehouse.db` | SQLite 路径 |
 | `storage.batch_rows` / `storage.flush_ms` | `20` / `1000` | 遥测攒批提交条件 |
-| `mqtt.broker` / `mqtt.port` | `192.168.137.1` / `1883` | Broker 地址 |
+| `mqtt.broker` / `mqtt.port` | `192.168.137.1` / `1884` | Broker 地址 |
 | `mqtt.backoff_min_ms` / `mqtt.backoff_max_ms` | `1000` / `15000` | 指数退避 1s→2s→4s→8s→15s |
 | `log.level` | `2` | 0=ERROR 1=WARN 2=INFO 3=DEBUG |
 | `modbus.baudrate` | `9600` | 同 `serial.baudrate`（CSV 里的名字）|

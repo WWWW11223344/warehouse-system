@@ -13,7 +13,7 @@
   DeepSeek         --provider deepseek  以后想换再填 sk- Key
 
 用法：
-  1) 接板子跑：      python ai_analysis.py --broker 192.168.0.198
+  1) 接板子跑：      python ai_analysis.py --broker 192.168.137.1 --port 1884
   2) 不接板子验嘴：  python ai_analysis.py --once --demo --no-publish
   3) 完全离线：      python ai_analysis.py --once --demo --offline
 
@@ -61,8 +61,8 @@ PROVIDERS = {
 def parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--provider", default="doubao", choices=list(PROVIDERS.keys()))
-    ap.add_argument("--broker", default="192.168.0.198")
-    ap.add_argument("--port", type=int, default=1883)
+    ap.add_argument("--broker", default="192.168.137.1")
+    ap.add_argument("--port", type=int, default=1884)
     ap.add_argument("--topic", default="warehouse/telemetry")
     ap.add_argument("--out-topic", default="warehouse/ai")
     ap.add_argument("--key", default="", help="API Key（不填则自动找）")

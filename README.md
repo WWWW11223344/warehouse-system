@@ -94,7 +94,7 @@ v2 新增的代码位置（都在 02_软件代码\ 下）：
 | 1 | MOSFET 驱动模块 | `CZ321` | [点击打开](https://e.tb.cn/h.j2de6M56K4VY97v?tk=K3lRTuvggS2) |
 | 2 | RS485 烟雾传感器 | `HU591` | [点击打开](https://e.tb.cn/h.jcGCjzs6BPPmBKu?tk=CdeOTuF5EjE) |
 | 3 | 毫米波雷达 LD2410C | `CZ007` | [点击打开](https://e.tb.cn/h.jcGsoxcVm8Bg5np?tk=IaKNTuFtGiN) |
-| 4 | 光照传感器 GY-302 | `MF168` | [点击打开](https://e.tb.cn/h.jcGsox7vO32XFWe?tk=LmpcTuFtGiJ) |
+| ~~4~~ | ~~光照传感器 GY-302~~ **不采购** | ~~`MF168`~~ | 驱动已写完并编进固件，**实物未装**，`light` 恒为 0 |
 | 5 | 12V 散热风扇 | `CA381` | [点击打开](https://e.tb.cn/h.j1IXVZHNCXvFOmb?tk=10A8TuF5EQc) |
 | 6 | USB 转 RS485 模块 | `CA381` | [点击打开](https://e.tb.cn/h.jcGsoCp9Vt2VHGv?tk=3vgjTuF5EQ8) |
 
@@ -145,7 +145,7 @@ flowchart LR
 | 边缘网关 | GEC6818 | 网口 / USB | ARMv7 8 核，Linux 3.4.39，软浮点，glibc 2.23 |
 | RS485 收发器 | SP3485（U4） | USART2 | 9600 8N1 半双工，DE = PG8 |
 | 光电感烟探测器 | WS231 | RS485 / Modbus | 12V，从站地址 2 |
-| 光照传感器 | BH1750（GY-302） | I²C | 地址 0x23，0~54612 lx |
+| 光照传感器 | ~~BH1750（GY-302）~~ **不采购** | I²C（预留 PB6/PB7） | 地址 0x23，0~54612 lx；**本版未装 → `light` 恒 0** |
 | 毫米波雷达 | LD2410C | UART / OUT | 5V，24GHz，UART 256000 |
 | 风扇 | 直流风扇 + N-MOS | PWM（TIM3_CH3） | 12V，PB0 高电平导通 |
 | 蜂鸣器 | 有源蜂鸣器 + S8050 | GPIO | PF8，高电平响 |
@@ -254,10 +254,10 @@ flowchart LR
 | RS485 波特率 | 9600 8N1 半双工 |
 | 雷达波特率 | **256000** 8N1 |
 | 调试口 | USART1，115200 |
-| I²C 器件地址 | BH1750 = **0x23** |
+| I²C 器件地址 | BH1750 = **0x23**（预留，本版未装） |
 | Modbus 从站地址 | STM32 = **1**，WS231 = **2** |
-| 网关 IP | **192.168.0.240/24** |
-| PC broker | 192.168.0.198:1883 → bridge → broker.emqx.io:1883 |
+| 网关 IP | **192.168.137.2/24** |
+| PC broker | 192.168.137.1:1884 → bridge → broker.emqx.io:1883 |
 | MQTT 主题 | `warehouse/telemetry` / `event` / `status` / `cmd` |
 | PWM 频率公式 | `f = 84MHz / ((PSC+1)(ARR+1))` |
 | 网关二进制 | 约 1,544,616 字节，静态链接 |
@@ -276,15 +276,15 @@ tail -f /root/gw.log                        # 看日志
 **启动成功的三个标志**：
 ```text
 ① 日志：在线 2/2
-② 日志：已连接 broker 192.168.0.198:1883
+② 日志：已连接 broker 192.168.137.1:1884
 ③ 屏幕上数字在跳动
 ```
 
 **PC 上看云端数据（两种方式）**：
 
 ```powershell
-# 方式 A：命令行
-& "C:\Program Files\mosquitto\mosquitto_sub.exe" -h 192.168.0.198 -t "warehouse/#" -v
+# 方式 A：命令行（本机 broker 在 1884，必须带 -p，否则默认走 1883 会连不上）
+& "C:\Program Files\mosquitto\mosquitto_sub.exe" -h 192.168.137.1 -p 1884 -t "warehouse/#" -v
 ```
 
 ```text

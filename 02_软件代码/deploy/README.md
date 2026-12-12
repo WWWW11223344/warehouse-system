@@ -72,7 +72,7 @@ ssh root@192.168.137.2 'sh /tmp/gec6818_check.sh'
 | 1 | `/dev/ttyUSB*` 存在 | `dmesg \| tail` 看驱动有没有加载 |
 | 2 | 串口没被别的进程占用 | `fuser /dev/ttyUSB0` |
 | 3 | 能 ping 通 broker | 是否同一网段？防火墙？ |
-| 4 | 1883 端口开放 | PC 上 Mosquitto 在跑吗？`allow_anonymous`？ |
+| 4 | 1884 端口开放 | PC 上 Mosquitto 在跑吗？`allow_anonymous`？ |
 | 5 | sqlite3 可用 | 静态链接的话没有命令也没关系 |
 | 6 | 数据目录可写 + 空间够 | `df -h /data` |
 

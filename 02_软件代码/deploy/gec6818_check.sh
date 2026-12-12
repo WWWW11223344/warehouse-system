@@ -59,18 +59,18 @@ if ping -c 2 -W 2 "$BROKER_IP" >/dev/null 2>&1; then
     echo "  OK（能连通）"
 else
     echo "  失败：ping 不通 $BROKER_IP"
-    echo "  排查：网关的 IP 和 PC 是否在同一网段？PC 的防火墙是否拦了 1883？"
+    echo "  排查：网关的 IP 和 PC 是否在同一网段？PC 的防火墙是否拦了 1884？"
     FAIL=1
 fi
 
 # ---------------- 4. MQTT 端口 ----------------
 echo ""
-echo "[4/6] MQTT broker 端口 1883"
+echo "[4/6] MQTT broker 端口 1884"
 if command -v nc >/dev/null 2>&1; then
-    if nc -z -w 3 "$BROKER_IP" 1883 2>/dev/null; then
-        echo "  OK（1883 端口开放）"
+    if nc -z -w 3 "$BROKER_IP" 1884 2>/dev/null; then
+        echo "  OK（1884 端口开放）"
     else
-        echo "  失败：1883 连不上"
+        echo "  失败：1884 连不上"
         echo "  排查：PC 上 Mosquitto 是否在跑？配置里有没有 allow_anonymous true？"
         FAIL=1
     fi

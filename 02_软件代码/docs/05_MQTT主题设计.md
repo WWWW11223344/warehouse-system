@@ -302,12 +302,12 @@ allow_anonymous true
 
 ```bash
 # 订阅所有（调试用）
-mosquitto_sub -h 192.168.137.1 -t 'warehouse/#' -v
+mosquitto_sub -h 192.168.137.1 -p 1884 -t 'warehouse/#' -v
 
 # 只订阅告警
-mosquitto_sub -h 192.168.137.1 -t 'warehouse/event/#' -v -q 1
+mosquitto_sub -h 192.168.137.1 -p 1884 -t 'warehouse/event/#' -v -q 1
 
 # 手动发一条开风扇命令（注意 JSON 里的 command_id 要自增）
-mosquitto_pub -h 192.168.137.1 -t 'warehouse/command/stm32' -q 1 \
+mosquitto_pub -h 192.168.137.1 -p 1884 -t 'warehouse/command/stm32' -q 1 \
   -m '{"command_id":1,"target":1,"reg":8,"value":1,"reason":"manual_test"}'
 ```
