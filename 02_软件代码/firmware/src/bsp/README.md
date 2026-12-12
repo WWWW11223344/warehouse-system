@@ -27,7 +27,7 @@
 
 ```bash
 # 自查：下面这条命令应该没有输出
-grep -rniE 'bh1750|modbus|风扇|阈值|告警|烟雾' firmware/src/bsp/
+grep -rniE 'dht22|mq2|ld2410c|buzzer|modbus' firmware/src/bsp/
 ```
 
 **为什么**：`bsp_uart.c` 不应该知道"这次传的是 Modbus 帧"。
@@ -42,7 +42,7 @@ grep -rniE 'bh1750|modbus|风扇|阈值|告警|烟雾' firmware/src/bsp/
 
 | | `bsp/` | `drivers/` |
 |---|---|---|
-| 关注点 | **外设本身**（USART、I2C、TIM、GPIO）| **挂在总线上的器件**（BH1750、LD2410C）|
+| 关注点 | **外设本身**（USART、I2C、TIM、GPIO）| **挂在总线上的器件**（DHT22、LD2410C）|
 | 例子 | `bsp_i2c_send_byte()` | `bh1750_read_lux()` |
 | 出现"器件名" | ❌ 不允许 | ✅ 必须 |
 

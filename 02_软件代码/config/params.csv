@@ -17,19 +17,19 @@
 key,value,unit,used_by,note
 
 # ---------- 传感器采集周期 ----------
-sensor.bh1750.period,1000,ms,fw,光照采集周期（BH1750 测量就要 120ms，别给太小）
+sensor.bh1750.period,1000,ms,fw,光照采集周期（保留项，实物未装）
 sensor.ld2410c.period,500,ms,fw,人体检测周期
 sensor.ld2410c.debounce,3,-,fw,人体存在消抖次数（连续几次读到同一状态才认）
 sensor.ld2410c.hold_ms,2000,ms,fw,人走之后保持"有人"的时间
 sensor.fail_threshold,3,-,fw,连续失败几次判传感器故障
 
 # ---------- 本地控制（STM32 侧规则） ----------
-ctrl.temp.on,300,0.1C,fw,开风扇阈值（300 = 30.0 摄氏度）
-ctrl.temp.off,280,0.1C,fw,关风扇阈值（滞回，必须小于 on）
-ctrl.temp.on_hold_ms,3000,ms,fw,高温要持续多久才开风扇
-ctrl.temp.off_hold_ms,5000,ms,fw,低温要持续多久才关风扇
+ctrl.temp.on,300,0.1C,fw,温度告警阈值（300 = 30.0 摄氏度）
+ctrl.temp.off,280,0.1C,fw,温度解除阈值（滞回，必须小于 on）
+ctrl.temp.on_hold_ms,3000,ms,fw,高温持续多久才告警
+ctrl.temp.off_hold_ms,5000,ms,fw,温度恢复持续多久才解除
 ctrl.smoke.immediate,1,-,fw,烟雾是否立即告警（1=立即，无延时）
-ctrl.fan.min_hold_ms,5000,ms,fw,风扇最小保持时间（防频繁启停）
+ctrl.fan.min_hold_ms,5000,ms,fw,功率口最小保持时间（保留项，实物未用）
 
 # ---------- 网关轮询 ----------
 poll.timeout,500,ms,gw,单次响应超时
@@ -65,8 +65,8 @@ mqtt.topic.status,warehouse/status,-,gw,状态主题
 mqtt.backoff_min_ms,1000,ms,gw,重连退避起点
 mqtt.username,,-,gw,Broker 用户名（空=匿名）
 mqtt.password,,-,gw,Broker 密码（空=匿名）
-rule.temp_on_x10,300,0.1C,gw,网关侧开风扇阈值
-rule.temp_off_x10,280,0.1C,gw,网关侧关风扇阈值
+rule.temp_on_x10,300,0.1C,gw,网关侧温度告警阈值
+rule.temp_off_x10,280,0.1C,gw,网关侧温度解除阈值
 rule.temp_linger_ms,5000,ms,gw,超阈值持续时间
 rule.cmd_queue_depth,16,-,gw,命令队列深度
 health.period_ms,1000,ms,gw,健康自检周期

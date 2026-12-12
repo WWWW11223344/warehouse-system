@@ -161,8 +161,6 @@ python tools/ota_fault_test.py --port COM7 --firmware app_v2.bin
 
 ```text
 02_软件代码/
-├── docs/                文档（00 架构 · 01 硬件确认 · 03 寄存器 · 06 测试报告
-│                        · 07 踩坑记录 · 09 OTA原理 · 10 异常处理 · 11 分帧设计）
 ├── protocol/            ★ 协议层唯一真源（CRC16 / CRC32 / 编解码 / 分帧 / 环缓冲 / 固件头）
 │                        —— STM32 与网关两端共用同一份
 ├── firmware/
@@ -199,7 +197,7 @@ python tools/ota_fault_test.py --port COM7 --firmware app_v2.bin
 | 6 | 两个 `tasks.c` 同名 | 编译成同名 `.o` 互相覆盖 → 链接器只看到一份 |
 | 7 | 擦两个扇区 2.4 s > 看门狗 2 s | 擦除期间 CPU 停指，喂不了狗 |
 
-> 完整 58 条见 `docs/07_踩坑记录.md`，异常处理策略见 `docs/10_异常处理策略.md`。
+> 完整踩坑与异常处理见项目书第八章、各硬件文档的踩坑章节。
 
 ---
 
@@ -209,11 +207,6 @@ python tools/ota_fault_test.py --port COM7 --firmware app_v2.bin
 |---|---|
 | 项目书（架构 / 接线 / 控制策略 / 测试） | `..\00_项目书\云边数智仓储系统_项目书.md` |
 | 硬件资料（每个模块一份） | `..\01_硬件资料\` |
-| **OTA 原理与实现** | `docs/09_OTA原理与实现.md` |
-| **异常处理策略总纲** | `docs/10_异常处理策略.md` |
-| **分帧设计说明** | `docs/11_分帧设计说明.md` |
-| 测试报告 | `docs/06_测试报告.md` |
-| 踩坑记录（58 条） | `docs/07_踩坑记录.md` |
 
 ---
 

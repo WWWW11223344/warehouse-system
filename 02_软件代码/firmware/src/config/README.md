@@ -25,13 +25,13 @@ gateway/config/gateway.conf          ← key=value，给网关
 `params.csv` 里的：
 
 ```csv
-ctrl.temp.on,300,0.1C,fw,开风扇阈值
+ctrl.temp.on,300,0.1C,fw,温控阈值（保留）
 ```
 
 变成 `config_gen.h` 里的：
 
 ```c
-#define CTRL_TEMP_ON     300    /* 0.1C: 开风扇阈值 */
+#define CTRL_TEMP_ON     300    /* 0.1C: 温控阈值（保留） */
 ```
 
 **命名规则**：点 `.` → 下划线 `_`，全部转大写。

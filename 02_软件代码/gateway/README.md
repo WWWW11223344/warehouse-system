@@ -12,7 +12,7 @@ flowchart LR
     GW["GEC6818 网关<br/>★ 本目录"]
     BUS{{"RS485 总线"}}
     N1["STM32<br/>地址 1"]
-    N2["WS231<br/>地址 2"]
+    N2["预留从站<br/>地址 2（未接）"]
 
     GW <-->|MQTT| PC
     GW <-->|USB 转 RS485| BUS
@@ -97,8 +97,8 @@ make
 | 配置 | 默认 | 说明 |
 |---|---|---|
 | `serial.device` | `/dev/ttySAC1` | USB 转 RS485 设备节点 |
-| `serial.baudrate` | `9600` | WS231 出厂波特率 |
-| `poll.period.stm32` / `poll.period.ws231` | 1000 / 2000 ms | 轮询周期（WS231 放宽，避免和主动上报撞车）|
+| `serial.baudrate` | `9600` | RS485 总线波特率 |
+| `poll.period.stm32` | 1000 ms | 轮询周期 |
 | `poll.timeout` | `500` ms | 响应超时 |
 | `poll.retry` | `2` | 每次请求最多重试几次 |
 | `poll.offline_threshold` | `3` | ★ 连续失败几次判离线 |
@@ -146,7 +146,7 @@ tty.c_oflag &= ~OPOST;
 RS485 是半双工，多条请求同时在途会撞车。
 主站状态机保证 `IDLE` 时才发下一条。
 
-### ③ 双路径接收（因为 WS231 会主动上报）
+### ③ 双路径接收（兼容主动上报设备）
 
 ```text
 收到 CRC 正确的帧 → 按地址查设备表 →

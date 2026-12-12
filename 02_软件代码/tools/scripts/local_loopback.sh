@@ -9,7 +9,7 @@
 #
 #     ★ 透传参数给模拟器（用 -- 分隔）：
 #     ./tools/scripts/local_loopback.sh 0 -- --no-drift --temp 350
-#         → 模拟器固定报 35.0°C，用来验证"高温 → 规则引擎自动开风扇"
+#         → 模拟器固定报 35.0°C，用来验证"高温 → 规则引擎触发告警"
 #     ./tools/scripts/local_loopback.sh 0 -- --no-drift --smoke 1
 #         → 模拟器报烟雾，用来验证"烟雾 → 消防告警 + 开蜂鸣器"
 #     ./tools/scripts/local_loopback.sh 0 -- --drop 5

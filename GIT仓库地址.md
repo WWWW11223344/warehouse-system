@@ -6,8 +6,7 @@
 https://github.com/WWWW11223344/warehouse-system
 ```
 
-**✅ 已推送成功（2026-12-12）** —— 24 条提交全部推上 GitHub，`main` 已跟踪 `gh/main`，
-本地 HEAD 与远端 HEAD 均为 `ddfea8b`。
+**✅ 已推送成功** —— 全部提交已推上 GitHub，`main` 已跟踪 `gh/main`，本地与远端同步。
 
 ---
 
@@ -17,9 +16,9 @@ https://github.com/WWWW11223344/warehouse-system
 |---|---|
 | **本地仓库路径** | `G:\仓储环境监测与AI分析系统\别人的   云边数智仓储系统_warehouse-system\云边数智仓储系统_warehouse-system`（**路径里有三个空格，用引号包住**） |
 | **分支** | `main` |
-| **提交总数** | 24 条 |
-| **最新提交** | `ddfea8b` chore(repo): 让全部源码归位到 Git —— 加忽略规则、补遗漏资产、修正配置漂移 |
-| **是否已推送** | ✅ 已推送，`main` 与 `gh/main` 同步于 `ddfea8b` |
+| **提交总数** | 以 `git rev-list --count HEAD` 为准（本轮复核时 31 条） |
+| **最新提交** | 以 `git log -1 --oneline` 为准（提交 hash 每轮会变，不在此写死） |
+| **是否已推送** | ✅ 已推送，`main` 与 `gh/main` 同步 |
 | **工作区** | 干净 |
 
 ### 远程仓库地址（三个 remote）
@@ -285,10 +284,10 @@ branch 'main' set up to track 'origin/main'.
 ## 五、这个仓库里有什么
 
 ```text
-438 个文件，分三部分：
+三部分内容（以 `git ls-files | wc -l` 为准）：
 
-00_项目书/          1 份完整项目书 + 云端截图 + 7 张接线图
-01_硬件资料/        9 份硬件文档（每个模块一份）
+00_项目书/          1 份完整项目书 + 1 张实机接线总图
+01_硬件资料/        7 份硬件文档（每个模块一份）
 02_软件代码/        完整源码
     ├── firmware/apps/bootloader/    v2：校验 + 搬运 + 跳转
     ├── firmware/apps/freertos/      v2：5 个任务 + IPC
@@ -297,7 +296,7 @@ branch 'main' set up to track 'origin/main'.
     ├── protocol/                    两端共用协议层（CRC16/CRC32/分帧）
     ├── gateway/                     GEC6818 Linux 网关
     ├── tools/                       ota_test / ota_fault_test / 模拟器 / 看板
-    └── docs/                        00~11 共 12 份技术文档
+    └── docs/                        原工程旧文档（含虚构器件描述，不进交付包）
 ```
 
 **被 `.gitignore` 挡掉的东西**（不会进仓库）：

@@ -6,9 +6,8 @@
 #     sh rs485_test.sh                         # 默认 /dev/ttyUSB0 + read1
 #     sh rs485_test.sh /dev/ttyUSB0            # 读 STM32(地址1) 8 个寄存器
 #     sh rs485_test.sh /dev/ttyUSB0 read12     # 读 STM32 全部 12 个
-#     sh rs485_test.sh /dev/ttyUSB0 read2      # 读 WS231(地址2)
-#     sh rs485_test.sh /dev/ttyUSB0 fan1       # 开风扇
-#     sh rs485_test.sh /dev/ttyUSB0 fan0       # 关风扇
+#     sh rs485_test.sh /dev/ttyUSB0 beep1      # 开板载蜂鸣器(寄存器9)
+#     sh rs485_test.sh /dev/ttyUSB0 beep0      # 关板载蜂鸣器/恢复(寄存器10)
 #     sh rs485_test.sh /dev/ttyUSB0 beep1      # 开蜂鸣器
 #     sh rs485_test.sh /dev/ttyUSB0 beep0      # 关蜂鸣器
 #
@@ -34,13 +33,10 @@ BAUD=9600
 case "$CMD" in
     read12) FRAME="01030000000C45CF" ;;   # 读 STM32 全部 12 个寄存器
     read1)  FRAME="010300000008440C" ;;   # 读 STM32 前 8 个
-    read2)  FRAME="020300000006C5FB" ;;   # 读 WS231 6 个
-    fan1)   FRAME="010600080001C9C8" ;;   # 开风扇
-    fan0)   FRAME="0106000800000808" ;;   # 关风扇
     beep1)  FRAME="0106000900019808" ;;   # 开蜂鸣器
     beep0)  FRAME="01060009000059C8" ;;   # 关蜂鸣器
     *)      echo "未知命令：$CMD"
-            echo "可选：read1 read2 read12 fan1 fan0 beep1 beep0"
+            echo "可选：read1 read12 beep1 beep0"
             exit 1 ;;
 esac
 
@@ -122,13 +118,11 @@ if [ -z "$RESP" ]; then
     echo "=============================================================="
     echo
     echo " 排查顺序："
-    echo "   1) 适配器 A/B 接对了吗（要和 STM32/WS231 并联在同一条总线）"
-    echo "   2) 共地了吗（适配器 GND + STM32 GND + WS231 黑线 + 12V 负极）"
+    echo "   1) 适配器 A/B 接对了吗（6818 侧 USB 转 485 → STM32 端子 A/B）"
+    echo "   2) 共地了吗（适配器 GND 与 STM32 GND 三根线里的 GND）"
     echo "   3) STM32 上电了吗？进正常模式了吗（串口发 q 退出自测）"
-    echo "   4) WS231 的 12V 电源接了吗"
     echo "   5) 试试对调 A/B 两根线"
-    echo "   6) 试试读另一个从站： sh $0 $DEV read2"
-    echo "   7) 板子串口回环自测（A/B 短接）："
+    echo "   6) 板子串口回环自测（A/B 短接）："
     echo "        exec 3<>$DEV; printf '\\x01\\x03' >&3; sleep 1; od -An -tx1 <&3; exec 3<&-"
     echo "      ★ 如果能收到 01 03，说明板子+适配器没问题，问题在总线/从站"
     exit 2
@@ -141,8 +135,7 @@ else
     echo " 对照预期："
     echo "   read1  → 01 03 10 <16字节> <CRC>   共 21 字节"
     echo "   read12 → 01 03 18 <24字节> <CRC>   共 29 字节"
-    echo "   read2  → 02 03 0C <12字节> <CRC>   共 17 字节"
-    echo "   fan1/fan0/beep1/beep0 → 原样回显 8 字节"
+    echo "   beep1/beep0 → 原样回显 8 字节（寄存器9报警 / 寄存器10恢复）"
     echo
     echo "   ★ 第一字节 = 从站地址对得上，就说明链路通了！"
 fi

@@ -132,7 +132,7 @@
 | 2026-11-02 | `ota_client` 新增 `ota_client_take_reset()`：0x43 校验通过后**先把应答发出去、等 TC、停 50 ms**，再由 `task_modbus` 调 `NVIC_SystemReset()` |
 | 2026-11-02 | **自检全套跑通**：两个 Keil 工程用 armcc 逐文件编译 + armlink 链接成功；Bootloader 17,624 B / 64 KB（27%），App 43,812 B / 256 KB（17%） |
 | 2026-11-02 | 7 个单元测试全部通过（441 项断言）：新增 `protocol/tests/stub_ota_client.c` 补上 `modbus_slave.c` 对 OTA 符号的依赖 |
-| 2026-11-02 | 修 `gateway/tests/test_device_manager.c` 两处**过时断言**：WS231 的 smoke 下标 3→5、温度用例写 `regs[0]`→`regs[ti]`（表在 2026-10-10 已整体后移一位，测试没跟着改） |
+| 2026-11-02 | 修 `gateway/tests/test_device_manager.c` 两处**过时断言**：smoke 下标 3→5、温度用例写 `regs[0]`→`regs[ti]`（字段表整体后移一位，测试没跟着改） |
 | 2026-11-02 | 新增 `firmware/tests/test_fw_ota_host.c` + `tools/scripts/run_ota_host_test.sh`：在 PC 上跑**真实 fw_verify**，用真固件验证 15 项（合法/坏 magic/CRC 不符/改 1 bit/length=0/超容量/app_base 错/B→A 搬运） |
 | 2026-11-02 | **★ 修 frame_parser 致命 bug：私有功能码（0x41~0x44）永远收不到**。`frame_expected_len()` 对未知功能码返回 0，兜底"扫描找 CRC"分支在帧还没收完时就扫不到，于是把缓冲清到只剩 1 字节。9600 下 16 字节要 16.7ms，而 `task_modbus` 每 10ms 调一次 → 0x41 每帧都被丢。真机现象：`modbus: in=0 crc=0 ans=0`，OTA 永远超时。改为"扫不到就等"，只有缓冲堆到 ADU 上限 256 才丢 1 字节重同步 |
 | 2026-11-02 | `test_frame_parser.c`：修正 2 条把该 bug 当规范的断言（`垃圾被计入 bytes_dropped` / `垃圾触发了重新同步`），并新增用例 8 回归测试（0x41 分 3 段 / 逐字节到达都必须拼出整帧）。107 → 119 项 |
