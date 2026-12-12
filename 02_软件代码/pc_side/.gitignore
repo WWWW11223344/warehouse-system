@@ -1,0 +1,12 @@
+# 密钥与运行产物，绝不入库
+api_key.txt
+onenet_conf.txt
+llm_conf.txt
+
+# 日志
+*.log
+*.log.bak_*
+
+# Python
+__pycache__/
+*.pyc
