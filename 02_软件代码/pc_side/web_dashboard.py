@@ -23,6 +23,7 @@ import socket
 import struct
 import threading
 import time
+import socket
 import subprocess
 import urllib.error
 import urllib.request
@@ -1148,6 +1149,29 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+def _lan_urls(port):
+    """列出本机所有非回环 IPv4，拼成手机能直接打开的网址。
+    服务绑的是 0.0.0.0，所以同 WiFi 的手机用下面这几个地址都能进来。
+    """
+    ips = []
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if not ip.startswith("127.") and ip not in ips:
+                ips.append(ip)
+    except Exception:                       # noqa: BLE001
+        pass
+    if not ips:
+        try:                                # 兜底：连一下外网拿默认出口 IP
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("8.8.8.8", 80))
+            ips = [s.getsockname()[0]]
+            s.close()
+        except Exception:                   # noqa: BLE001
+            pass
+    return ["http://%s:%d" % (ip, port) for ip in ips]
+
+
 def main():
     _llm_conf()
     t = threading.Thread(target=collector, daemon=True)
@@ -1156,7 +1180,9 @@ def main():
     print("=" * 58)
     print(" 仓储环境监测 · 浏览器看板")
     print("=" * 58)
-    print(" 打开： http://127.0.0.1:%d" % HTTP_PORT)
+    print(" 本机打开： http://127.0.0.1:%d" % HTTP_PORT)
+    for _u in _lan_urls(HTTP_PORT):
+        print(" 手机打开： %s   （手机连同一 WiFi 即可）" % _u)
     print(" 订阅： mqtt://%s:%d  warehouse/#" % (MQTT_HOST, MQTT_PORT))
     print(" Ctrl+C 退出")
     print("=" * 58)

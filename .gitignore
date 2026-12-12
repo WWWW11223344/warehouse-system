@@ -10,6 +10,7 @@
 api_key.txt
 onenet_conf.txt
 llm_conf.txt
+oss_conf.txt
 *.pem
 *.key
 
