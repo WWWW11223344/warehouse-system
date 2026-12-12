@@ -1,0 +1,5 @@
+device STM32F407ZG
+speed 4000
+connect
+mem 0x20000564 24
+qc

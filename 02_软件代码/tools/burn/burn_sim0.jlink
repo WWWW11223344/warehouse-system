@@ -1,0 +1,13 @@
+// flash APP only to 0x08020000, bootloader untouched
+// line ending MUST be LF
+
+device STM32F407ZG
+speed 4000
+connect
+
+savebin "app_before_sim0.bin" 0x08020000 0x40000
+loadfile "app_sim0.bin" 0x08020000
+verifybin "app_sim0.bin" 0x08020000
+r
+g
+qc

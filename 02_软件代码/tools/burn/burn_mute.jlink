@@ -1,0 +1,18 @@
+// flash APP only to 0x08020000, bootloader untouched
+// line ending MUST be LF
+
+device STM32F407ZG
+si SWD
+speed 4000
+connect
+
+// 1) backup current bootloader (0x08000000 +128KB = sector 0..4)
+savebin "bootloader_backup.bin" 0x08000000 0x20000
+
+// 2) flash app: only the sectors being written get erased (sector 5)
+loadfile "app_sim_mute.bin" 0x08020000
+
+// 3) reset and run from 0x08000000 (bootloader -> app)
+r
+g
+qc
