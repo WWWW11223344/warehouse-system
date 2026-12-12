@@ -3,28 +3,58 @@
 > **这个文件专门放 Git 相关信息**，不写别的。
 
 ```text
-https://gitee.com/zhouyu-city/warehouse-system
+https://github.com/WWWW11223344/warehouse-system
 ```
 
-**✅ 已推送成功（2026-11）** —— 首推 458 个对象 / 4.91 MiB，分支 `main` 已跟踪 `origin/main`。
+**✅ 已推送成功（2026-12-12）** —— 24 条提交全部推上 GitHub，`main` 已跟踪 `gh/main`，
+本地 HEAD 与远端 HEAD 均为 `ddfea8b`。
 
 ---
 
-## 一、当前状态
+## 一、当前状态（2026-12-12 实测）
 
 | 项 | 值 |
 |---|---|
-| **本地仓库路径** | `C:\Users\we\Desktop\云边数智仓储系统_warehouse-system` |
+| **本地仓库路径** | `G:\仓储环境监测与AI分析系统\别人的   云边数智仓储系统_warehouse-system\云边数智仓储系统_warehouse-system`（**路径里有三个空格，用引号包住**） |
 | **分支** | `main` |
-| **首次提交** | `85c138b` — feat(v2): 加入 FreeRTOS 任务化与 Bootloader/OTA，整理为可交付资料包 |
-| **已跟踪文件** | 438 个 |
-| **.git 体积** | 5.5 MB |
-| **远端（remote）** | `git@gitee.com:zhouyu-city/warehouse-system.git` ✅ 已配置 |
-| **是否已推送** | ✅ **已推送**（`main` 与 `origin/main` 同步于 `88eb7f8`） |
-| **最新提交** | `88eb7f8` docs: 修正 Gitee 个性地址为 zhouyu-city … |
-| **提交总数** | 4 条 |
+| **提交总数** | 24 条 |
+| **最新提交** | `ddfea8b` chore(repo): 让全部源码归位到 Git —— 加忽略规则、补遗漏资产、修正配置漂移 |
+| **是否已推送** | ✅ 已推送，`main` 与 `gh/main` 同步于 `ddfea8b` |
+| **工作区** | 干净 |
 
-### 远程仓库地址
+### 远程仓库地址（三个 remote）
+
+```text
+gh    git@github.com:WWWW11223344/warehouse-system.git   ← 主用，可写，已推送 ✅
+mine  git@gitee.com:wwwwxy666/warehouse-system.git       ← 备用，Gitee 上仓库尚未创建
+origin git@gitee.com:zhouyu-city/warehouse-system.git    ← 原作者的仓库，本账号无写权限
+```
+
+**账号与凭据（已实测确认）**
+
+| 项 | 值 |
+|---|---|
+| GitHub 登录名 | `WWWW11223344` |
+| GitHub SSH 认证 | `Hi WWWW11223344! You've successfully authenticated` ✅ |
+| Gitee 登录名 | `wwwwxy666`（`ssh -T` 返回 `Hi wwwwxy666(@wwwwxy666)!`）✅ |
+| 凭据方式 | **SSH 私钥**，两边共用同一把；系统里**没有** HTTPS 令牌，也没有 `credential.helper` |
+| 待建 | Gitee 侧 `wwwwxy666/warehouse-system` 仓库还没建（`ls-remote` 404），要用再建 |
+
+### 日常推送
+
+```bash
+cd "G:/仓储环境监测与AI分析系统/别人的   云边数智仓储系统_warehouse-system/云边数智仓储系统_warehouse-system"
+git add -A
+git commit -m "改了什么的简述"
+git push          # 已设置 upstream，不用再带 -u
+```
+
+> ⚠️ **别用 `origin` 的 gitee 地址推送** —— 那是原作者 zhouyu-city 的仓库，本账号没有写权限，
+> 推上去只会得到 `Repository not found`（403/404 混同）。
+
+<!-- 以下为 2026-11 那一轮的历史记录，保留作教训存档；其中的路径 C:\Users\we\Desktop\ 已失效 -->
+
+### 历史：Gitee 首次推送记录
 
 ```text
 Gitee SSH  :  git@gitee.com:zhouyu-city/warehouse-system.git
