@@ -658,11 +658,7 @@
         <Group>
           <GroupName>DRIVERS</GroupName>
           <Files>
-            <File>
-              <FileName>bh1750.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\src\drivers\bh1750.c</FilePath>
-            </File>
+            
             <File>
               <FileName>buzzer.c</FileName>
               <FileType>1</FileType>
@@ -678,11 +674,7 @@
               <FileType>1</FileType>
               <FilePath>..\..\src\drivers\led.c</FilePath>
             </File>
-            <File>
-              <FileName>mosfet.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\src\drivers\mosfet.c</FilePath>
-            </File>
+            
             <File>
               <FileName>status_led.c</FileName>
               <FileType>1</FileType>

@@ -326,8 +326,6 @@ int diag_led_main(void);
 int diag_ld2410_main(void);
 #elif (DIAG_MODE == 7)
 int diag_rs485_main(void);
-#elif (DIAG_MODE == 8)
-int diag_fan_main(void);
 #elif (DIAG_MODE == 9)
 int diag_485tx_main(void);
 #elif (DIAG_MODE == 10)
@@ -371,8 +369,6 @@ int main(void)
     return diag_ld2410_main();
 #elif (DIAG_MODE == 7)
     return diag_rs485_main();
-#elif (DIAG_MODE == 8)
-    return diag_fan_main();
 #elif (DIAG_MODE == 9)
     return diag_485tx_main();
 #elif (DIAG_MODE == 10)

@@ -15,7 +15,6 @@
  *==============================================================================*/
 
 #include "actuator_manager.h"
-#include "mosfet.h"
 #include "buzzer.h"
 #include "led.h"
 #include "reg_map.h"
@@ -33,7 +32,6 @@ static uint8_t  s_buzzer_target;
 static uint8_t  s_buzzer_actual;
 
 static uint8_t  s_alarm_lock;           /* 1 = 告警中，云端的关命令一律忽略 */
-static uint8_t  s_fan_ok;               /* mosfet 初始化失败就不再驱动它 */
 
 static uint8_t  s_lamp_target;          /* 照明灯目标态 */
 static uint8_t  s_lamp_actual;          /* 照明灯实际态 */
@@ -61,18 +59,8 @@ void actuator_manager_init(void)
     s_alarm_target      = 0U;
     s_alarm_actual      = 0U;
 
-    s_fan_ok = (mosfet_init() == 0) ? 1U : 0U;
     (void)buzzer_init();
 
-    if (s_fan_ok != 0U)
-    {
-        mosfet_set(0U);
-    }
-    else
-    {
-        /* 功率输出没配上，报风扇故障（否则主站查不出为什么风扇不动） */
-        reg_map_set_fault(FAULT_FAN);
-    }
     buzzer_set(0U);
     (void)led_set(LED_ID_RUN, 0U);          /* 上电先灭绿灯 */
     (void)led_set(LED_ID_FAULT, 0U);        /* 上电先灭红灯 */
@@ -225,12 +213,12 @@ void actuator_manager_step(uint32_t now_ms)
     /*--------------------------------------------------------------------------
      * 4) 风扇：目标态和实际态不同才动，且距上次改变要够 5 秒
      *------------------------------------------------------------------------*/
-    if ((s_fan_target != s_fan_actual) && (s_fan_ok != 0U))
+    if (s_fan_target != s_fan_actual)
     {
         if ((s_fan_hold_started == 0U) ||
             ((uint32_t)(now_ms - s_fan_changed_ms) >= ACTUATOR_FAN_HOLD_MS)) {
 
-            mosfet_set(s_fan_target);
+            /* 实物无风扇/MOSFET：不驱动功率口，只回写协议保留位 */
             s_fan_actual       = s_fan_target;
             s_fan_changed_ms   = now_ms;
             s_fan_hold_started = 1U;

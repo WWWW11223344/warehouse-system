@@ -36,9 +36,7 @@ typedef enum {
     HW_TEST_CLOCK = 0,      /*  1. 系统时钟 168MHz + 复位原因       全自动 */
     HW_TEST_LED,            /*  2. 板载 LED（PF9/PF10）             人工看 */
     HW_TEST_BUZZER,         /*  3. 蜂鸣器（PB8 待实测）             人工听 */
-    HW_TEST_FAN,            /*  4. 风扇 MOS（低电平导通待实测）      人工看 */
     HW_TEST_I2C_SCAN,       /*  5. I2C 总线扫描                     全自动 */
-    HW_TEST_BH1750,         /*  6. 光照读数                         遮/照 */
     HW_TEST_LD2410C,        /*  7. 人体存在（PB1 待实测）            走近/走开 */
     HW_TEST_PWM,            /*  8. PWM 频率与占空比                 全自动 */
     HW_TEST_RS485_DIR,      /*  9. RS485 方向 DE（PB12 候选轮询）    万用表 */

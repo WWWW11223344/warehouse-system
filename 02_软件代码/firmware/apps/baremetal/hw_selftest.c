@@ -45,7 +45,6 @@
 #include "watchdog.h"
 #include "mcu_tick.h"
 
-#include "bh1750.h"
 #include "buzzer.h"
 #include "ld2410c.h"
 #include "led.h"
@@ -355,65 +354,6 @@ static void test_buzzer(void)
  *   电池电压必须够。12V 风扇在 7.4V 锂电（7.9V）上可能启动困难。
  *   如果直接接电池都转不起来 —— 那是【电源问题】，不是代码问题。
  *------------------------------------------------------------------------------*/
-static void test_fan(void)
-{
-    static const uint8_t steps[6] = { 0U, 100U, 50U, 25U, 75U, 0U };
-    static const char   *expect[6] = {
-        "静止（全关）",
-        "全速转（最大）",
-        "明显变慢（约一半）",
-        "更慢（约四分之一）",
-        "较快（约四分之三）",
-        "停止（全关）"
-    };
-
-    printf("\r\n");
-    st_line();
-    printf(" 第 4 项 风扇 MOS（PB0 / TIM3_CH3，慢速版）\r\n");
-    st_line();
-    printf(" ★ 前置条件（先确认）：\r\n");
-    printf("   1) MOS 的 IO/GATE 接 PB0\r\n");
-    printf("   2) 电池电压够（12V 风扇建议 >= 12V；7.4V 锂电可能启动困难）\r\n");
-    printf("   3) 续流二极管已装（1N5819，负极/环朝电源正极）\r\n\r\n");
-    printf(" 当前配置：BSP_PWR_OUT_ACTIVE_HIGH = %u\r\n",
-           (unsigned)BSP_PWR_OUT_ACTIVE_HIGH);
-    printf(" PWM 频率 = %lu Hz\r\n\r\n", (unsigned long)bsp_pwm_get_freq_hz());
-
-    printf(" ★ 每档停 4 秒，换档时会【嘀一声】提示\r\n");
-    printf(" ★ 请盯住风扇，把每档的现象记下来\r\n\r\n");
-
-    for (uint8_t i = 0U; i < 6U; i++)
-    {
-        printf(" ----------------------------------------\r\n");
-        printf(" 【第 %u 档】设 %u%%，应该是：%s\r\n",
-               (unsigned)(i + 1U), (unsigned)steps[i], expect[i]);
-
-        (void)bsp_pwm_set_duty(steps[i]);
-
-        /* 换档提示音：短促一声 */
-        (void)buzzer_set(1U);
-        st_idle(80);
-        (void)buzzer_set(0U);
-
-        printf("          回读占空比 = %u%%\r\n", (unsigned)bsp_pwm_get_duty());
-        printf("          观察中（4 秒）...\r\n");
-        st_idle(4000);
-    }
-
-    printf("\r\n  最终回读：占空比 = %u%%，频率 = %lu Hz\r\n",
-           (unsigned)bsp_pwm_get_duty(), (unsigned long)bsp_pwm_get_freq_hz());
-
-    st_human("风扇的表现和上面对得上吗？(0%静止 ->100%全速 ->50%变慢 ->25%更慢 ->75%较快 ->0%停)");
-
-    printf("\r\n  【怎么判读】\r\n");
-    printf("    符合预期 -> 通过\r\n");
-    printf("    0%% 就在转、100%% 反而停 -> 极性反了\r\n");
-    printf("        把 bsp_gpio.h 的 BSP_PWR_OUT_ACTIVE_HIGH 从 0 改成 1\r\n");
-    printf("    转速完全不随占空比变 -> 信号没到 MOS（检查 IO 线）\r\n");
-    printf("    怎么都停不下来 -> 【立刻断电】MOS 可能击穿\r\n");
-    printf("    转一下就停 -> 电源带不动（电池电压/内阻问题）\r\n");
-    printf("        先做这个测试：风扇【直接】接电池，看能不能持续转\r\n");
-}
 
 
 /*==============================================================================
@@ -426,9 +366,9 @@ static void test_i2c_scan(void)
     int      rc;
 
     st_begin("第 5 项 I2C 总线扫描",
-             "全自动判定（BH1750：SCL=PB6 SDA=PB7）");
+             "全自动判定（I2C 总线：SCL=PB6 SDA=PB7）");
 
-    printf("  接线：BH1750 VCC->3.3V或5V, GND->GND, SCL->PB6, SDA->PB7, ADDR悬空\r\n\r\n");
+    printf("  接线：任意 I2C 器件 VCC/GND/SCL=PB6/SDA=PB7\r\n\r\n");
 
     rc = bsp_i2c_scan(found, 16U, &count);
     if (rc != 0)
@@ -443,11 +383,11 @@ static void test_i2c_scan(void)
         printf("    地址 0x%02X", (unsigned)found[i]);
         if (found[i] == 0x23U)
         {
-            printf("   <- BH1750（ADDR 悬空/接地）");
+            printf("   <- 地址 0x23 的器件");
         }
         if (found[i] == 0x5CU)
         {
-            printf("   <- BH1750（ADDR 接高）");
+            printf("   <- 地址 0x5C 的器件");
         }
         printf("\r\n");
     }
@@ -456,7 +396,7 @@ static void test_i2c_scan(void)
     {
         st_auto(0, "总线上没扫到任何器件");
         printf("\r\n  【排查顺序】\r\n");
-        printf("    1) 量 BH1750 的 VCC 对 GND 有没有电压\r\n");
+        printf("    1) 量器件 VCC 对 GND 有没有电压\r\n");
         printf("    2) 量 SCL/SDA 对 VCC 的电压 —— 正常接近 VCC（被上拉）\r\n");
         printf("       如果是 0V，说明线接反了或短路\r\n");
         printf("    3) 确认 SCL->PB6、SDA->PB7 没搞反\r\n");
@@ -478,12 +418,11 @@ static void test_i2c_scan(void)
                 has_5c = 1;
             }
         }
-        st_auto(has_23 || has_5c, "扫到了 BH1750");
+        st_auto(has_23 || has_5c, "扫到了 I2C 器件");
 
         if (has_5c && !has_23)
         {
             printf("\r\n  器件在 0x5C，不是 0x23。\r\n");
-            printf("  把 bh1750.h 里 BH1750_I2C_ADDR 从 0x23 改成 0x5C\r\n");
         }
         else if (has_23)
         {
@@ -496,131 +435,6 @@ static void test_i2c_scan(void)
 /*==============================================================================
  * 第 6 项：BH1750 光照读数
  *==============================================================================*/
-static void test_bh1750(void)
-{
-    static bh1750_t dev;
-    int      rc;
-    uint16_t lux = 0U;
-    uint16_t lo = 0xFFFFU;
-    uint16_t hi = 0U;
-
-    st_begin("第 6 项 BH1750 光照读数",
-             "每 1 秒打印一次，请用手遮住再用手电照");
-
-    rc = bh1750_init(&dev);
-    if (rc != 0)
-    {
-        st_auto(0, "BH1750 初始化失败");
-        printf("    错误码 = %d\r\n", rc);
-        printf("    先回第 5 项确认 I2C 上能不能扫到器件。\r\n");
-        return;
-    }
-
-    st_auto(1, "BH1750 初始化成功");
-    printf("    使用地址 0x%02X\r\n", (unsigned)dev.addr);
-
-    printf("\r\n  连续读 8 次，每次间隔约 1 秒：\r\n");
-    printf("  （BH1750 高分辨率模式要 180ms 测量时间，驱动内部已等待）\r\n\r\n");
-    /* ★★ 这里必须【周期调用 bh1750_poll()】来推进驱动状态机！
-     *
-     *   驱动的设计是非阻塞状态机：
-     *       SETTLING --(等够 180ms)--> READY --(到间隔)--> read_now() --> valid=1
-     *   而 bh1750_read() 只是"查询最近的有效值"：
-     *       if (dev->valid == 0U) return BH1750_ERR_STATE;   // -3
-     *
-     *   原写法只调了 init + read、【从不调 poll】，
-     *   状态永远停在 SETTLING、valid 永远是 0，所以 8 次全是 -3。
-     *
-     *   ★ poll 需要一个"毫秒时间"。自测这时 SysTick 还没启动，
-     *     所以照 LD2410C 那一项的做法：【自己数时间】。 */
-    /* ★ 循环之前先"预热一轮"：让状态机从 SETTLING 走到 READY 并真正读一次。
-     *   否则第 1 次必然是 -3（驱动还没产出有效值）。 */
-    {
-        uint32_t warm;
-
-        for (warm = 0U; warm <= (BH1750_MEASURE_WAIT_MS + 120U); warm += 20U)
-        {
-            (void)bh1750_poll(&dev, warm);
-            watchdog_kick();          /* ★ 等待期间必须喂狗 */
-            st_idle(20U);
-        }
-        (void)bh1750_poll(&dev, warm);
-        watchdog_kick();
-    }
-
-    for (uint8_t i = 0U; i < 8U; i++)
-    {
-        uint32_t step;
-        uint32_t now;
-
-        /* ① 等一个测量周期，期间持续 poll（poll 自己不阻塞）
-         *
-         *    ★ watchdog_kick() 不能漏：
-         *      这里一停就是 200ms 以上，8 次累计超过 2 秒
-         *      就会触发 IWDG 复位（表现为"测到一半板子重启"）。 */
-        for (step = 0U; step <= (BH1750_MEASURE_WAIT_MS + 40U); step += 20U)
-        {
-            now = (uint32_t)(i * 300U) + step;
-            (void)bh1750_poll(&dev, now);
-            watchdog_kick();
-            st_idle(20U);
-        }
-
-        /* ② 再 poll 两次，确保状态机走到 READY 并真的读一次 */
-        now = (uint32_t)(i * 300U) + BH1750_MEASURE_WAIT_MS + 60U;
-        (void)bh1750_poll(&dev, now);
-        watchdog_kick();
-        st_idle(20U);
-        now += 20U;
-        (void)bh1750_poll(&dev, now);
-        watchdog_kick();
-
-        /* ③ 查询最近的有效值 */
-        rc = bh1750_read(&dev, &lux);
-        if (rc == 0)
-        {
-            if (lux < lo)
-            {
-                lo = lux;
-            }
-            if (lux > hi)
-            {
-                hi = lux;
-            }
-            printf("  第 %u 次: %5u lx   (raw=%u, valid=%u, ok=%lu)\r\n",
-                   (unsigned)(i + 1U), (unsigned)lux,
-                   (unsigned)dev.raw, (unsigned)bh1750_is_valid(&dev),
-                   (unsigned long)dev.ok_count);
-        }
-        else
-        {
-            printf("  第 %u 次: 读取失败, 错误码 = %d   (state=%u valid=%u errs=%lu)\r\n",
-                   (unsigned)(i + 1U), rc,
-                   (unsigned)dev.state, (unsigned)dev.valid,
-                   (unsigned long)dev.error_count);
-        }
-    }
-
-    printf("\r\n  本次范围：最小 %u lx，最大 %u lx\r\n", (unsigned)lo, (unsigned)hi);
-
-    st_auto(hi > 0U, "读到了非零光照值");
-    if (hi != lo)
-    {
-        st_auto(1, "数值有变化（说明真的在测量）");
-    }
-    else
-    {
-        printf("  8 次数值完全一样（%u）—— 如果你中途遮过又照过，就不正常\r\n",
-               (unsigned)lo);
-    }
-
-    st_human("遮住时明显变小、照亮时明显变大？");
-
-    printf("\r\n  【数值不对怎么办】\r\n");
-    printf("    一直是 0    -> 看第 5 项扫描结果\r\n");
-    printf("    一直不变    -> 测量时间不够，或数据没刷新\r\n");
-    printf("    乱跳的大数  -> 可能读到错误数据，看 valid 标志\r\n");
-}
 
 
 /*==============================================================================
@@ -1030,9 +844,7 @@ static const st_item_t s_items[HW_TEST_COUNT] = {
     { "系统时钟与复位原因",         test_clock        },
     { "板载 LED",                   test_led          },
     { "蜂鸣器（PF8，已确认）",      test_buzzer       },
-    { "风扇 MOS（PB0，极性待实测）", test_fan        },
     { "I2C 总线扫描",               test_i2c_scan     },
-    { "BH1750 光照读数",            test_bh1750       },
     { "LD2410C 人体（已确认）",     test_ld2410c      },
     { "PWM 频率与占空比",           test_pwm          },
     { "RS485 方向 DE（硬件自动）",  test_rs485_dir    },
@@ -1103,7 +915,7 @@ void hw_selftest_run_auto(void)
            (unsigned)s_pass, (unsigned)s_fail, (unsigned)s_manual);
     printf("################################################\r\n");
     printf(" 请把每项的\"人工判读\"结论记下来，\r\n");
-    printf(" 然后按输出里的提示改 bsp_gpio.h / bh1750.h / ld2410c.h 的引脚宏。\r\n\r\n");
+    printf(" 然后按输出里的提示改 bsp_gpio.h / ld2410c.h 的引脚宏。\r\n\r\n");
 }
 
 

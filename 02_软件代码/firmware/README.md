@@ -77,7 +77,7 @@ firmware/
 | DHT22 温湿度 | PB9 | ✅ 单总线 |
 | MQ-2 烟雾 | PA5（ADC1_IN5） | ✅ 必须 3.3V |
 | LD2410C 雷达 OUT | PB1 | ✅ 5V 供电，OUT 单线 |
-| I2C1 / PB0 功率口 | PB6/PB7、PB0 | 实物未用（保留代码） |
+| I2C1 / PB0 功率口 | PB6/PB7、PB0 | 实物未用（I2C 扫描自测保留，风扇驱动已删） |
 
 引脚以源码 `src/bsp/bsp_gpio.h` 为准。USART2（PA2/PA3）是预留，实物雷达走 PB1 的 OUT，不用串口。
 

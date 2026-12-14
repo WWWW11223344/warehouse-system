@@ -70,7 +70,7 @@ enum {
 
 /* ---- REG_FAULT_CODE 的取值 ---- */
 #define FAULT_NONE             0x0000U
-#define FAULT_LIGHT_SENSOR     0x0001U   /* BH1750 读失败（连续 3 次） */
+#define FAULT_LIGHT_SENSOR     0x0001U   /* 光照传感器读失败（预留故障码，实物未装光照） */
 #define FAULT_PRESENCE_SENSOR  0x0002U   /* LD2410C 读失败 */
 #define FAULT_FAN              0x0003U   /* 风扇反馈异常 */
 #define FAULT_WATCHDOG         0x0004U   /* 看门狗即将复位 */

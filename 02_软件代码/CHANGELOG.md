@@ -59,10 +59,8 @@
 | 模块 | 目标文件 | 状态 |
 |---|---|---|
 | M04 bsp_i2c | `firmware/src/bsp/bsp_i2c.c` | ⬜ |
-| M08 bh1750 | `firmware/src/drivers/bh1750.c` | ⬜ |
 | M09 ld2410c | `firmware/src/drivers/ld2410c.c` | ⬜ |
 | M05 bsp_pwm | `firmware/src/bsp/bsp_pwm.c` | ⬜ |
-| M10 mosfet | `firmware/src/drivers/mosfet.c` | ⬜ |
 | M16 sensor_manager | `firmware/src/app/sensor_manager.c` | ⬜ |
 | M14 reg_map | `firmware/src/protocol/reg_map.c` | ⬜ |
 | M17 actuator_manager | `firmware/src/app/actuator_manager.c` | ⬜ |
